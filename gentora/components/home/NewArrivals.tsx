@@ -4,13 +4,16 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { newArrivals } from "@/data/products";
 
 export default function NewArrivals() {
+  const list = newArrivals.slice(0, 7);
   return (
-    <section className="bg-ink py-28 lg:py-36" aria-label="New arrivals">
+    <section className="bg-ink py-20 lg:py-28" aria-label="New arrivals">
       <div className="container-site">
-        <SectionHeading eyebrow="New Arrivals" title="Fresh from the atelier" intro="New-season essentials, cut sharper and finished better." action={<Link href="/shop?filter=new" className="btn-ghost">Shop New In</Link>} />
-        <div className="grid grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
-          {newArrivals.slice(0, 8).map((p, i) => (
-            <ProductCard key={p.id} product={p} index={i} />
+        <SectionHeading title="New arrivals" action={<Link href="/shop?filter=new" className="link-arrow">Shop all new in <span aria-hidden>→</span></Link>} />
+        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5">
+          {list.map((p, i) => (
+            <div key={p.id} className={i === 0 ? "col-span-2 lg:row-span-2" : ""}>
+              <ProductCard product={p} index={i} large={i === 0} priority={i === 0} />
+            </div>
           ))}
         </div>
       </div>

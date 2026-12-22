@@ -24,7 +24,7 @@ export function LogoMark({ className }: { className?: string }) {
 export default function Logo({ className, onClick }: { className?: string; onClick?: () => void }) {
   return (
     <Link href="/" onClick={onClick} aria-label="Vesture’s — home" className={cn("group inline-flex items-center leading-none text-white transition-colors duration-500 hover:text-gold", className)}>
-      <LogoMark className="h-9 sm:h-11 lg:h-12" />
+      <LogoMark className="h-8 sm:h-10" />
     </Link>
   );
 }

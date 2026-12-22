@@ -16,7 +16,7 @@ export default function BrandValues() {
       <div aria-hidden className="absolute -right-40 top-10 h-[480px] w-[480px] rounded-full border border-gold/10" />
       <div aria-hidden className="absolute -right-20 top-32 h-[320px] w-[320px] rounded-full border border-gold/10" />
       <div className="container-site relative">
-        <SectionHeading align="center" eyebrow="Our Standard" title="CONFIDENCE IS IN THE DETAILS." />
+        <SectionHeading align="center" eyebrow="Our Standard" title="Confidence is in the details." />
         <div className="grid gap-px bg-line md:grid-cols-3">
           {VALUES.map(({ Icon, title, text }, i) => (
             <motion.div

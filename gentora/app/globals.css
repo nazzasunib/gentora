@@ -3,33 +3,33 @@
 @tailwind utilities;
 
 :root {
-  /* Premium off-white theme (default) — RGB triplets so Tailwind alpha works */
-  --c-bg: 247 245 240;        /* #F7F5F0 off-white page */
-  --c-surface: 239 235 227;   /* #EFEBE3 */
-  --c-surface-2: 231 226 216; /* #E7E2D8 */
-  --c-fg: 28 25 22;           /* #1C1916 warm charcoal text */
+  /* Warm cream storefront theme — RGB triplets so Tailwind alpha works */
+  --c-bg: 243 238 229;        /* #F3EEE5 cream page */
+  --c-surface: 235 229 218;   /* #EBE5DA */
+  --c-surface-2: 226 219 207; /* #E2DBCF */
+  --c-fg: 22 21 20;           /* #161514 ink */
   --c-muted: 107 101 93;      /* #6B655D */
-  --c-gold: 138 106 47;       /* #8A6A2F deep gold (AA on off-white) */
-  --c-gold-soft: 168 138 82;
-  --c-on-gold: 255 252 245;   /* text on gold fills */
-  --c-hv: 28 25 22;           /* button hover fill */
-  --c-hv-fg: 247 245 240;
-  --ink: #f7f5f0;
-  --gold: #8a6a2f;
+  --c-gold: 22 21 20;         /* accent = ink */
+  --c-gold-soft: 90 85 80;
+  --c-on-gold: 243 238 229;
+  --c-hv: 64 60 56;
+  --c-hv-fg: 243 238 229;
+  --ink: #f3eee5;
+  --gold: #161514;
 }
 
-/* Dark sections (hero, 3D showcase, image banners) keep the cinematic look */
+/* Dark sections: ink background, cream type */
 .dark-zone {
-  --c-bg: 16 16 16;
-  --c-surface: 26 26 26;
-  --c-surface-2: 34 34 34;
-  --c-fg: 255 255 255;
-  --c-muted: 165 165 165;
-  --c-gold: 198 164 106;
-  --c-gold-soft: 216 192 148;
-  --c-on-gold: 16 16 16;
-  --c-hv: 245 242 236;
-  --c-hv-fg: 16 16 16;
+  --c-bg: 22 21 20;
+  --c-surface: 33 32 30;
+  --c-surface-2: 44 42 40;
+  --c-fg: 243 238 229;
+  --c-muted: 170 163 152;
+  --c-gold: 243 238 229;
+  --c-gold-soft: 210 203 192;
+  --c-on-gold: 22 21 20;
+  --c-hv: 255 255 255;
+  --c-hv-fg: 22 21 20;
   color: rgb(var(--c-fg));
 }
 
@@ -44,26 +44,28 @@ body {
   overflow-x: clip;
 }
 
-::selection { background: #c6a46a; color: #101010; }
+::selection { background: #161514; color: #f3eee5; }
 
 @layer components {
   .container-site { @apply mx-auto w-full max-w-site px-4 sm:px-6 lg:px-12; }
-  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-luxe text-gold; }
-  .h-display { @apply font-display font-light leading-[0.95] tracking-[-0.01em]; }
+  .eyebrow { @apply text-[13px] font-normal text-muted; }
+  .h-display { @apply font-display font-normal leading-[0.95] tracking-[-0.02em]; }
+  .h-section { @apply font-sans font-normal leading-[1.05] tracking-[-0.01em]; }
   .link-underline {
     @apply relative inline-block after:absolute after:left-0 after:-bottom-1 after:h-px after:w-full after:origin-right after:scale-x-0 after:bg-current after:transition-transform after:duration-500 after:ease-luxe hover:after:origin-left hover:after:scale-x-100;
   }
   .btn {
-    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden px-7 py-4 text-[12px] font-semibold uppercase tracking-wide2 transition-colors duration-500 ease-luxe focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50;
+    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden px-6 py-3.5 text-[12px] font-semibold uppercase tracking-[0.1em] transition-colors duration-500 ease-luxe focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-gold { @apply btn bg-gold text-on-gold hover:bg-hv hover:text-hv-fg; }
-  .btn-ghost { @apply btn border border-white/30 text-white hover:border-gold hover:text-gold; }
+  .btn-ghost { @apply btn border border-white/25 text-white hover:border-white hover:bg-white hover:text-ink; }
+  .link-arrow { @apply inline-flex items-center gap-2 border-b border-current pb-1 text-[14px] font-medium transition-opacity hover:opacity-60; }
   .btn-dark { @apply btn bg-deep text-cream hover:bg-bronze; }
   .input {
-    @apply w-full border border-white/15 bg-transparent px-4 py-3.5 text-sm text-white placeholder:text-white/40 transition-colors focus:border-gold focus:outline-none;
+    @apply w-full border border-white/15 bg-transparent px-4 py-3.5 text-sm text-white placeholder:text-white/40 transition-colors focus:border-white focus:outline-none;
   }
   .chip {
-    @apply border border-white/15 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide2 text-white/70 transition-colors hover:border-gold hover:text-gold;
+    @apply rounded-full border border-white/15 px-4 py-2 text-[13px] font-medium text-white/70 transition-colors hover:border-white hover:text-white;
   }
   .chip-active { @apply border-gold bg-gold text-on-gold hover:text-on-gold; }
 }
@@ -79,7 +81,7 @@ body {
 
 .img-fallback {
   background:
-    radial-gradient(120% 80% at 30% 20%, rgb(var(--c-gold) / 0.18), transparent 60%),
+    radial-gradient(120% 80% at 30% 20%, rgb(var(--c-gold) / 0.05), transparent 60%),
     linear-gradient(160deg, rgb(var(--c-surface-2)) 0%, rgb(var(--c-surface)) 100%);
 }
 

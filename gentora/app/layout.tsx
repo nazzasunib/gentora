@@ -1,9 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/cormorant-garamond/300.css";
-import "@fontsource/cormorant-garamond/400.css";
-import "@fontsource/cormorant-garamond/500.css";
-import "@fontsource/cormorant-garamond/400-italic.css";
-import "@fontsource-variable/manrope";
+import "@fontsource/bodoni-moda/400.css";
+import "@fontsource/bodoni-moda/500.css";
+import "@fontsource/bodoni-moda/400-italic.css";
+import "@fontsource-variable/hanken-grotesk";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -32,7 +31,7 @@ export const metadata: Metadata = {
   icons: { icon: [{ url: "/favicon.ico", sizes: "32x32" }, { url: "/icons/icon.png", type: "image/png", sizes: "512x512" }], apple: "/icons/apple-icon.png" },
 };
 
-export const viewport: Viewport = { themeColor: "#F7F5F0", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#F3EEE5", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

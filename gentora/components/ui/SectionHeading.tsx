@@ -20,14 +20,14 @@ export default function SectionHeading({
   action?: React.ReactNode;
 }) {
   return (
-    <div className={cn("mb-12 flex flex-col gap-6 md:mb-16", align === "center" ? "items-center text-center" : "md:flex-row md:items-end md:justify-between", className)}>
+    <div className={cn("mb-10 flex flex-col gap-5 md:mb-12", align === "center" ? "items-center text-center" : "md:flex-row md:items-end md:justify-between", className)}>
       <div className={cn("max-w-2xl", align === "center" && "mx-auto")}>
         {eyebrow && (
           <Reveal y={12}>
-            <p className={cn("eyebrow mb-5", !dark && "text-bronze")}>{eyebrow}</p>
+            <p className={cn("eyebrow mb-3", !dark && "text-deep/60")}>{eyebrow}</p>
           </Reveal>
         )}
-        <h2 className={cn("h-display text-4xl sm:text-5xl lg:text-6xl", dark ? "text-white" : "text-deep")}>
+        <h2 className={cn("h-section text-[34px] sm:text-[40px] lg:text-[46px]", dark ? "text-white" : "text-deep")}>
           <RevealText text={title} />
         </h2>
         {intro && (

@@ -33,8 +33,8 @@ export default function BrandIntro() {
         <div className="lg:col-span-5 lg:col-start-8">
           <Reveal y={12}><p className="eyebrow mb-6">The Vesture’s Philosophy</p></Reveal>
           <h2 className="h-display text-5xl sm:text-6xl lg:text-7xl">
-            <RevealText text="THE ART OF" /> <br />
-            <RevealText text="DRESSING WELL" className="italic text-gold" delay={0.15} />
+            <RevealText text="The art of" /> <br />
+            <RevealText text="dressing well." className="italic" delay={0.15} />
           </h2>
           <Reveal delay={0.2}>
             <p className="mt-8 text-[17px] leading-[1.8] text-white/70">

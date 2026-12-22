@@ -22,7 +22,7 @@ export default function BestSellers() {
   return (
     <section className="border-t border-line bg-ink py-28 lg:py-36" aria-label="Best sellers">
       <div className="container-site">
-        <SectionHeading eyebrow="Best Sellers" title="The pieces they come back for" action={<Link href="/shop?filter=best" className="btn-ghost">View all</Link>} />
+        <SectionHeading eyebrow="Best Sellers" title="The pieces they come back for" action={<Link href="/shop?filter=best" className="link-arrow">View all <span aria-hidden>→</span></Link>} />
         <div className="no-scrollbar -mt-4 mb-10 flex gap-2 overflow-x-auto" role="tablist" aria-label="Filter best sellers">
           {FILTERS.map((x) => (
             <button key={x.id} role="tab" aria-selected={f === x.id} onClick={() => setF(x.id)} className={cn("chip shrink-0", f === x.id && "chip-active")}>{x.label}</button>

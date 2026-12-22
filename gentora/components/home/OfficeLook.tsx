@@ -59,7 +59,7 @@ export default function OfficeLook() {
         <div className="min-w-0 lg:col-span-6">
           <Reveal y={12}><p className="eyebrow mb-5 text-bronze">Editorial · Look 01</p></Reveal>
           <h2 id="look-title" className="h-display text-5xl sm:text-6xl lg:text-7xl">
-            <RevealText text="THE COMPLETE" /><br /><RevealText text="OFFICE LOOK" className="italic text-bronze" delay={0.15} />
+            <RevealText text="The complete" /><br /><RevealText text="office look." className="italic" delay={0.15} />
           </h2>
           <Reveal delay={0.15}><p className="mt-6 max-w-md text-[15px] leading-relaxed text-deep/65">Five pieces, one confident silhouette. Remove anything you already own — the total updates instantly.</p></Reveal>
 
