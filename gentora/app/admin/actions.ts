@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { adminCount, createAdmin, currentAdmin, endSession, startSession, verifyLogin } from "@/lib/auth";
 import { deleteProduct, getProductRow, saveProduct, setOrderStatus } from "@/lib/db";
-import { CATEGORY_IDS } from "@/data/products";
+import { CATEGORY_IDS, products as starterProducts } from "@/data/products";
 import type { OrderStatus, Product } from "@/lib/types";
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -111,6 +111,17 @@ export async function toggleProductAction(f: FormData) {
   const p = await getProductRow(str(f, "id"));
   if (p) await saveProduct({ ...p, active: !p.active });
   revalidatePath("/", "layout");
+}
+
+/** Copies the built-in starter catalogue into the database (only products that are missing). */
+export async function importStarterAction() {
+  await guard();
+  for (let i = 0; i < starterProducts.length; i++) {
+    const p = starterProducts[i];
+    if (!(await getProductRow(p.id))) await saveProduct({ ...p, sort: i + 1 });
+  }
+  revalidatePath("/", "layout");
+  redirect("/admin/products?saved=Starter%20catalogue");
 }
 
 /* ---------------- orders ---------------- */

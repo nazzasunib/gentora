@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import { listProducts } from "@/lib/db";
 import { getCategory } from "@/data/products";
 import { formatBDT } from "@/lib/utils";
-import { deleteProductAction, toggleProductAction } from "../../actions";
+import { deleteProductAction, importStarterAction, toggleProductAction } from "../../actions";
 import { DeleteButton } from "../../ui";
 import { PageTitle } from "../bits";
 
@@ -19,6 +19,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       <PageTitle title="Products" sub={`${all.length} products in the catalogue`} action={<Link href="/admin/products/new" className="btn-gold"><Plus size={15} /> Add product</Link>} />
       {sp.saved && <p className="mb-5 border border-[#3c7a4a]/40 bg-[#3c7a4a]/10 px-4 py-3 text-[13px] text-[#2c5c37]">Saved “{sp.saved}”.</p>}
       {sp.deleted && <p className="mb-5 border border-line bg-[#fff]/70 px-4 py-3 text-[13px]">Product deleted.</p>}
+      {all.length === 0 && (
+        <form action={importStarterAction} className="mb-5 border border-line bg-[#fff]/70 p-5">
+          <p className="mb-3 text-[14px]">Your catalogue is empty. Import the 17 starter products to begin (you can edit or delete them afterwards).</p>
+          <button className="btn-gold">Import starter catalogue</button>
+        </form>
+      )}
       <form className="mb-5"><input name="q" defaultValue={sp.q} placeholder="Search products…" className="w-full max-w-sm border border-line bg-[#fff] px-3.5 py-2.5 text-[14px] text-deep outline-none focus:border-deep" /></form>
       <div className="overflow-x-auto border border-line bg-[#fff]/70">
         <table className="w-full min-w-[760px] text-left text-[14px]">
