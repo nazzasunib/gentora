@@ -205,7 +205,7 @@ export default function Hero() {
             <div className="container-site relative z-20 flex min-h-[100svh] flex-col justify-center py-28">
               <h1 className="h-display max-w-xl text-5xl lg:text-7xl">The Anatomy of a <em className="text-gold">Look</em></h1>
               <p className="mt-6 max-w-md text-white/70">Measured by hand, then dressed layer by layer — shirt, waistcoat and tie, jacket.</p>
-              <Link href="/shop" className="btn-gold mt-8">Shop the collection <ArrowRight size={15} /></Link>
+              <Link href="/shop" className="btn-gold mt-8 self-start">Shop the collection <ArrowRight size={15} /></Link>
             </div>
           )}
         </div>
