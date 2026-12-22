@@ -1,0 +1,84 @@
+From ae7f3d75ce86ff708eb6e9f86a76301e254f2559 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 15:03:25 +0600
+Subject: [PATCH] Add D1 database id and starter-catalogue import in admin
+
+---
+ gentora/app/admin/(panel)/products/page.tsx |  8 +++++++-
+ gentora/app/admin/actions.ts                | 13 ++++++++++++-
+ gentora/wrangler.jsonc                      |  2 +-
+ 3 files changed, 20 insertions(+), 3 deletions(-)
+
+diff --git a/gentora/app/admin/(panel)/products/page.tsx b/gentora/app/admin/(panel)/products/page.tsx
+index d9db7ab..87bc87c 100644
+--- a/gentora/app/admin/(panel)/products/page.tsx
++++ b/gentora/app/admin/(panel)/products/page.tsx
+@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
+ import { listProducts } from "@/lib/db";
+ import { getCategory } from "@/data/products";
+ import { formatBDT } from "@/lib/utils";
+-import { deleteProductAction, toggleProductAction } from "../../actions";
++import { deleteProductAction, importStarterAction, toggleProductAction } from "../../actions";
+ import { DeleteButton } from "../../ui";
+ import { PageTitle } from "../bits";
+ 
+@@ -19,6 +19,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
+       <PageTitle title="Products" sub={`${all.length} products in the catalogue`} action={<Link href="/admin/products/new" className="btn-gold"><Plus size={15} /> Add product</Link>} />
+       {sp.saved && <p className="mb-5 border border-[#3c7a4a]/40 bg-[#3c7a4a]/10 px-4 py-3 text-[13px] text-[#2c5c37]">Saved “{sp.saved}”.</p>}
+       {sp.deleted && <p className="mb-5 border border-line bg-[#fff]/70 px-4 py-3 text-[13px]">Product deleted.</p>}
++      {all.length === 0 && (
++        <form action={importStarterAction} className="mb-5 border border-line bg-[#fff]/70 p-5">
++          <p className="mb-3 text-[14px]">Your catalogue is empty. Import the 17 starter products to begin (you can edit or delete them afterwards).</p>
++          <button className="btn-gold">Import starter catalogue</button>
++        </form>
++      )}
+       <form className="mb-5"><input name="q" defaultValue={sp.q} placeholder="Search products…" className="w-full max-w-sm border border-line bg-[#fff] px-3.5 py-2.5 text-[14px] text-deep outline-none focus:border-deep" /></form>
+       <div className="overflow-x-auto border border-line bg-[#fff]/70">
+         <table className="w-full min-w-[760px] text-left text-[14px]">
+diff --git a/gentora/app/admin/actions.ts b/gentora/app/admin/actions.ts
+index aed5e14..42b0f92 100644
+--- a/gentora/app/admin/actions.ts
++++ b/gentora/app/admin/actions.ts
+@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
+ import { revalidatePath } from "next/cache";
+ import { adminCount, createAdmin, currentAdmin, endSession, startSession, verifyLogin } from "@/lib/auth";
+ import { deleteProduct, getProductRow, saveProduct, setOrderStatus } from "@/lib/db";
+-import { CATEGORY_IDS } from "@/data/products";
++import { CATEGORY_IDS, products as starterProducts } from "@/data/products";
+ import type { OrderStatus, Product } from "@/lib/types";
+ 
+ export type FormState = { error?: string; ok?: string } | undefined;
+@@ -113,6 +113,17 @@ export async function toggleProductAction(f: FormData) {
+   revalidatePath("/", "layout");
+ }
+ 
++/** Copies the built-in starter catalogue into the database (only products that are missing). */
++export async function importStarterAction() {
++  await guard();
++  for (let i = 0; i < starterProducts.length; i++) {
++    const p = starterProducts[i];
++    if (!(await getProductRow(p.id))) await saveProduct({ ...p, sort: i + 1 });
++  }
++  revalidatePath("/", "layout");
++  redirect("/admin/products?saved=Starter%20catalogue");
++}
++
+ /* ---------------- orders ---------------- */
+ 
+ const STATUSES: OrderStatus[] = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
+diff --git a/gentora/wrangler.jsonc b/gentora/wrangler.jsonc
+index e9bcf7a..f548d42 100644
+--- a/gentora/wrangler.jsonc
++++ b/gentora/wrangler.jsonc
+@@ -10,7 +10,7 @@
+     {
+       "binding": "DB",
+       "database_name": "vestures-db",
+-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
++      "database_id": "89a07a7d-f1a5-4222-96cc-df6ef8735511",
+       "migrations_dir": "db/migrations"
+     }
+   ]
+-- 
+2.43.0
+
