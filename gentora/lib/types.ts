@@ -22,6 +22,8 @@ export interface Product {
   description: string;
   specs: { label: string; value: string }[];
   rating: number;
+  stock?: number;
+  active?: boolean;
 }
 
 export interface Category {
@@ -39,4 +41,29 @@ export interface CartItem {
   size?: string;
   color?: string;
   qty: number;
+}
+
+export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
+
+export interface OrderLine {
+  productId: string;
+  name: string;
+  price: number;
+  qty: number;
+  size?: string;
+  color?: string;
+  image?: string;
+}
+
+export interface Order {
+  id: string;
+  status: OrderStatus;
+  customer: { name: string; email: string; phone: string; address: string; city: string; area: string; postcode?: string; notes?: string };
+  payment: string;
+  items: OrderLine[];
+  subtotal: number;
+  shipping: number;
+  total: number;
+  note?: string | null;
+  createdAt: string;
 }

@@ -6,7 +6,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
 import ProductCard from "@/components/products/ProductCard";
-import { categories, products } from "@/data/products";
+import { categories } from "@/data/products";
+import { allProducts } from "@/lib/catalog";
 import { searchProducts } from "@/components/layout/SearchOverlay";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +41,7 @@ export default function ShopClient() {
   };
 
   const list = useMemo(() => {
-    let l = q ? searchProducts(q) : [...products];
+    let l = q ? searchProducts(q) : [...allProducts()];
     if (category) l = l.filter((p) => p.category === category);
     if (group === "accessories") l = l.filter((p) => ["belts", "watches", "bags"].includes(p.category));
     if (filter === "new") l = l.filter((p) => p.isNew);

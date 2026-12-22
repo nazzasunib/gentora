@@ -1,9 +1,12 @@
 import type { MetadataRoute } from "next";
-import { products } from "@/data/products";
+import { listProducts } from "@/lib/db";
 import { HELP_PAGES } from "@/data/help";
 import { SITE } from "@/lib/utils";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const products = await listProducts();
   const base = ["", "/shop", "/about"].map((p) => ({ url: `${SITE.url}${p}`, priority: p === "" ? 1 : 0.8 }));
   return [
     ...base,

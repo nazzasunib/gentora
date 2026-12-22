@@ -51,7 +51,7 @@ export const HELP_PAGES: Record<string, { title: string; intro: string; sections
     intro: "Sample terms for the Vesture’s demo storefront.",
     sections: [
       { h: "Demonstration only", p: ["Products, prices and reviews on this site are illustrative. No orders are fulfilled and no payments are taken."] },
-      { h: "Imagery", p: ["Lifestyle photography is sourced from Unsplash under the Unsplash License. Accessory studio renders are generated from Vesture’s own 3D models."] },
+      { h: "Imagery", p: ["Lifestyle photography is sourced from Unsplash under the Unsplash License."] },
       { h: "Before launch", p: ["Replace this page with terms reviewed for your business."] },
     ],
   },

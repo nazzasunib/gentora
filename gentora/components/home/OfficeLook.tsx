@@ -6,7 +6,8 @@ import { motion } from "framer-motion";
 import { Check, ShoppingBag } from "lucide-react";
 import SmartImage from "@/components/ui/SmartImage";
 import Reveal, { RevealText } from "@/components/ui/Reveal";
-import { officeLook, getProductById, getCategory } from "@/data/products";
+import { officeLook, getCategory } from "@/data/products";
+import { getProductById } from "@/lib/catalog";
 import { useShop } from "@/lib/store";
 import { formatBDT, cn } from "@/lib/utils";
 

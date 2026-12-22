@@ -6,7 +6,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import ProductCard from "@/components/products/ProductCard";
 import { useShop } from "@/lib/store";
 import { useHydrated } from "@/hooks/useHydrated";
-import { getProductById } from "@/data/products";
+import { getProductById } from "@/lib/catalog";
 
 export default function WishlistClient() {
   const hydrated = useHydrated();

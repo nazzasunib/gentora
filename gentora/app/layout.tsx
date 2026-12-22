@@ -4,14 +4,10 @@ import "@fontsource/bodoni-moda/500.css";
 import "@fontsource/bodoni-moda/400-italic.css";
 import "@fontsource-variable/hanken-grotesk";
 import "./globals.css";
-import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import CartDrawer from "@/components/cart/CartDrawer";
-import SearchOverlay from "@/components/layout/SearchOverlay";
-import QuickView from "@/components/products/QuickView";
-import Toasts from "@/components/layout/Toasts";
-import SmoothScroll from "@/components/layout/SmoothScroll";
-import Loader from "@/components/layout/Loader";
+import SiteChrome from "@/components/layout/SiteChrome";
+import CatalogProvider from "@/components/CatalogProvider";
+import { listProducts } from "@/lib/db";
 import { SITE } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -33,19 +29,16 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#F3EEE5", width: "device-width", initialScale: 1 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export const dynamic = "force-dynamic";
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const products = await listProducts();
   return (
     <html lang="en">
       <body>
-        <Loader />
-        <SmoothScroll />
-        <Navbar />
-        <main id="main">{children}</main>
-        <Footer />
-        <CartDrawer />
-        <QuickView />
-        <SearchOverlay />
-        <Toasts />
+        <CatalogProvider products={products}>
+          <SiteChrome footer={<Footer />}>{children}</SiteChrome>
+        </CatalogProvider>
       </body>
     </html>
   );

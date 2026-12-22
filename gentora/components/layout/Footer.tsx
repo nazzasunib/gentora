@@ -78,7 +78,7 @@ export default function Footer() {
       <div className="border-t border-line">
         <div className="container-site flex flex-col items-center justify-between gap-3 py-6 text-xs text-muted sm:flex-row">
           <p>© 2026 Vesture’s. All Rights Reserved.</p>
-          <p>Demo storefront · Prices in BDT (৳) · No real payments are processed</p>
+          <p>Prices in BDT (৳) · Cash on delivery nationwide</p>
         </div>
       </div>
     </footer>

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import ProductCard from "@/components/products/ProductCard";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { newArrivals } from "@/data/products";
+import { listProducts } from "@/lib/db";
 
-export default function NewArrivals() {
-  const list = newArrivals.slice(0, 7);
+export default async function NewArrivals() {
+  const list = (await listProducts()).filter((p) => p.isNew).slice(0, 7);
   return (
     <section className="bg-ink py-20 lg:py-28" aria-label="New arrivals">
       <div className="container-site">

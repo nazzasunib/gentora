@@ -23,7 +23,7 @@ export default function BrandIntro() {
             </motion.div>
           </div>
           <motion.div style={{ y: ySmall }} className="absolute -bottom-10 right-0 aspect-[3/4] w-[44%] overflow-hidden border-[10px] border-ink shadow-2xl">
-            <SmartImage src={IMG.studio.watchSteel} alt="Heritage Steel Watch in studio light" fill sizes="25vw" className="object-cover" />
+            <SmartImage src={IMG.watch5} alt="Heritage Steel Watch in studio light" fill sizes="25vw" className="object-cover" />
           </motion.div>
           <div className="absolute -left-2 top-10 hidden origin-left -rotate-90 text-[10px] uppercase tracking-luxe text-white/40 lg:block" style={{ transform: "translateY(260px) rotate(-90deg)" }}>
             Est. 2026 — Dhaka

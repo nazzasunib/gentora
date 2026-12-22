@@ -1,35 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, Minus, Plus, Rotate3d, RotateCcw, ShieldCheck, Truck } from "lucide-react";
+import { ChevronRight, Minus, Plus, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import type { Product } from "@/lib/types";
 import SmartImage from "@/components/ui/SmartImage";
 import Price from "@/components/ui/Price";
 import Stars from "@/components/ui/Stars";
 import PurchasePanel from "@/components/products/PurchasePanel";
 import ProductCard from "@/components/products/ProductCard";
-import ErrorBoundary from "@/components/3d/ErrorBoundary";
-import { useCanRender3D } from "@/hooks/useCanRender3D";
 import { getCategory } from "@/data/products";
 import { cn, discountPct, formatBDT, SITE } from "@/lib/utils";
 
-const MiniViewer = dynamic(() => import("@/components/3d/MiniViewer"), { ssr: false, loading: () => <div className="absolute inset-0 animate-shimmer bg-[linear-gradient(90deg,#1a1a1a,#222,#1a1a1a)] bg-[length:200%_100%]" /> });
-
-const MODEL_3D: Record<string, { kind: "watch" | "bag" | "belt"; variant: string }> = {
-  p09: { kind: "belt", variant: "brown" }, p10: { kind: "belt", variant: "black" }, p11: { kind: "belt", variant: "tan" },
-  p12: { kind: "watch", variant: "steel" }, p13: { kind: "watch", variant: "noir" }, p14: { kind: "watch", variant: "gold" },
-  p15: { kind: "bag", variant: "brown" }, p16: { kind: "bag", variant: "black" }, p17: { kind: "bag", variant: "tan" },
-};
-
 export default function ProductDetail({ product, related }: { product: Product; related: Product[] }) {
   const [img, setImg] = useState(0);
-  const [mode3d, setMode3d] = useState(false);
   const [open, setOpen] = useState<string | null>("details");
-  const can3D = useCanRender3D();
-  const model = MODEL_3D[product.id];
   const cat = getCategory(product.category)!;
   const off = discountPct(product.price, product.compareAt);
 
@@ -69,35 +55,19 @@ export default function ProductDetail({ product, related }: { product: Product; 
               <div className="flex flex-col-reverse gap-3 sm:flex-row">
                 <div className="no-scrollbar flex gap-3 overflow-x-auto sm:w-20 sm:flex-col" role="tablist" aria-label="Product images">
                   {product.images.map((src, i) => (
-                    <button key={src + i} role="tab" aria-selected={!mode3d && img === i} aria-label={`Image ${i + 1}`} onClick={() => { setImg(i); setMode3d(false); }}
-                      className={cn("relative aspect-[4/5] w-16 shrink-0 overflow-hidden border sm:w-full", !mode3d && img === i ? "border-gold" : "border-transparent opacity-55 hover:opacity-100")}>
+                    <button key={src + i} role="tab" aria-selected={img === i} aria-label={`Image ${i + 1}`} onClick={() => setImg(i)}
+                      className={cn("relative aspect-[4/5] w-16 shrink-0 overflow-hidden border sm:w-full", img === i ? "border-gold" : "border-transparent opacity-55 hover:opacity-100")}>
                       <SmartImage src={src} alt="" fill sizes="80px" className="object-cover" fallbackLabel=" " />
                     </button>
                   ))}
-                  {model && can3D === "yes" && (
-                    <button role="tab" aria-selected={mode3d} onClick={() => setMode3d(true)} aria-label="Interactive 3D view"
-                      className={cn("flex aspect-[4/5] w-16 shrink-0 flex-col items-center justify-center gap-1 border text-[9px] font-bold uppercase tracking-wide2 sm:w-full", mode3d ? "border-gold text-gold" : "border-white/15 text-white/60 hover:text-gold")}>
-                      <Rotate3d size={20} strokeWidth={1.25} /> 3D
-                    </button>
-                  )}
                 </div>
                 <div className="group relative aspect-[4/5] flex-1 overflow-hidden bg-surface">
                   <AnimatePresence mode="wait">
-                    {mode3d && model ? (
-                      <motion.div key="3d" className="dark-zone absolute inset-0 cursor-grab active:cursor-grabbing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                        style={{ background: "radial-gradient(80% 60% at 50% 40%, #2a2724, #141414 70%)" }}>
-                        <ErrorBoundary fallback={<SmartImage src={product.images[0]} alt={product.name} fill className="object-cover" />}>
-                          <MiniViewer kind={model.kind} variant={model.variant} />
-                        </ErrorBoundary>
-                        <p className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 text-[10px] uppercase tracking-luxe text-white/50">Drag to rotate</p>
-                      </motion.div>
-                    ) : (
                       <motion.div key={img} className="absolute inset-0" initial={{ opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
                         <SmartImage src={product.images[img]} alt={`${product.name} — view ${img + 1}`} fill priority sizes="(max-width:1024px) 100vw, 55vw" className="object-cover transition-transform duration-[1.4s] ease-luxe group-hover:scale-105" fallbackLabel={product.name} />
                       </motion.div>
-                    )}
                   </AnimatePresence>
-                  {product.badge && !mode3d && (
+                  {product.badge && (
                     <span className={cn("absolute left-4 top-4 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide2", product.compareAt ? "bg-cream text-deep" : "bg-ink/80 text-gold")}>{product.compareAt ? `Sale −${off}%` : product.badge}</span>
                   )}
                 </div>

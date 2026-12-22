@@ -4,12 +4,12 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import SmartImage from "@/components/ui/SmartImage";
 import Price from "@/components/ui/Price";
-import { products } from "@/data/products";
+import { allProducts } from "@/lib/catalog";
 import { discountPct } from "@/lib/utils";
 
 /** "Today's deals" — sale pieces hanging from a brass rail, swaying gently on hover. */
 export default function Deals() {
-  const deals = products.filter((p) => p.compareAt && p.compareAt > p.price).slice(0, 4);
+  const deals = allProducts().filter((p) => p.compareAt && p.compareAt > p.price).slice(0, 4);
   if (!deals.length) return null;
   return (
     <section className="dark-zone overflow-hidden bg-[#161514] py-20 lg:py-28" aria-labelledby="deals-title">

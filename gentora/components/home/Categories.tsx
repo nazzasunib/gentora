@@ -4,7 +4,8 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import SmartImage from "@/components/ui/SmartImage";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { categories, products } from "@/data/products";
+import { categories } from "@/data/products";
+import { allProducts } from "@/lib/catalog";
 
 export default function Categories() {
   return (
@@ -13,7 +14,7 @@ export default function Categories() {
         <SectionHeading title="Shop by category" action={<Link href="/shop" className="link-arrow">View all <span aria-hidden>→</span></Link>} />
         <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5 lg:gap-5">
           {categories.map((c, i) => {
-            const count = products.filter((p) => p.category === c.id).length;
+            const count = allProducts().filter((p) => p.category === c.id).length;
             return (
               <motion.div key={c.id} className="w-[62vw] shrink-0 snap-start sm:w-auto"
                 initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }}

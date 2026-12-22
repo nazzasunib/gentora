@@ -29,7 +29,7 @@ export const categories: Category[] = [
     name: "Leather Belts",
     short: "Belts",
     description: "Full-grain leather with brushed and polished hardware.",
-    image: IMG.studio.beltBrown,
+    image: IMG.belt1,
     group: "accessories",
   },
   {
@@ -264,7 +264,7 @@ export const products: Product[] = [
     badge: "New Arrival",
     isNew: true,
     isBestSeller: true,
-    images: [IMG.studio.beltBrown, IMG.studio.beltBlack, IMG.studio.beltTan],
+    images: [IMG.belt1, IMG.belt2, IMG.belt5],
     colors: [
       { name: "Cognac", hex: "#7A4A2A" },
       { name: "Black", hex: "#141414" },
@@ -290,7 +290,7 @@ export const products: Product[] = [
     price: 1650,
     isBestSeller: true,
     badge: "Best Seller",
-    images: [IMG.studio.beltBlack, IMG.studio.beltBrown],
+    images: [IMG.belt4, IMG.belt1],
     colors: [{ name: "Black / Brown", hex: "#2A1C14" }],
     sizes: BELT_SIZES,
     short: "Black on one side, brown on the other. One buckle.",
@@ -309,7 +309,7 @@ export const products: Product[] = [
     name: "Heritage Tan Belt",
     category: "belts",
     price: 1450,
-    images: [IMG.studio.beltTan, IMG.studio.beltBrown],
+    images: [IMG.belt3, IMG.belt2],
     colors: [{ name: "Tan", hex: "#A87445" }],
     sizes: BELT_SIZES,
     short: "Warm tan leather that ages beautifully.",
@@ -333,7 +333,7 @@ export const products: Product[] = [
     badge: "New Arrival",
     isNew: true,
     isBestSeller: true,
-    images: [IMG.studio.watchSteel, IMG.watch1, IMG.watch3],
+    images: [IMG.watch4, IMG.watch5, IMG.watch9],
     colors: [
       { name: "Steel / Black Dial", hex: "#9EA3A8" },
       { name: "Gold / Ivory Dial", hex: "#C6A46A" },
@@ -359,7 +359,7 @@ export const products: Product[] = [
     compareAt: 7500,
     badge: "Sale",
     isNew: true,
-    images: [IMG.studio.watchNoir, IMG.watch2, IMG.studio.watchSteel],
+    images: [IMG.watch6, IMG.watch9, IMG.watch8],
     colors: [{ name: "Black", hex: "#1B1B1B" }],
     short: "Black-on-black chronograph with gold accents.",
     description:
@@ -378,7 +378,7 @@ export const products: Product[] = [
     name: "Classic Gold Dress Watch",
     category: "watches",
     price: 5200,
-    images: [IMG.studio.watchGold, IMG.watch3, IMG.watch1],
+    images: [IMG.watch7, IMG.watch8, IMG.watch3],
     colors: [{ name: "Gold / Ivory", hex: "#C6A46A" }],
     short: "Slim gold-tone dress watch with an ivory dial.",
     description:
@@ -402,7 +402,7 @@ export const products: Product[] = [
     badge: "New Arrival",
     isNew: true,
     isBestSeller: true,
-    images: [IMG.studio.bagBrown, IMG.bag1, IMG.studio.bagBlack],
+    images: [IMG.bag3, IMG.bag5, IMG.bag7],
     colors: [
       { name: "Cognac", hex: "#7A4A2A" },
       { name: "Black", hex: "#141414" },
@@ -424,7 +424,7 @@ export const products: Product[] = [
     name: "Heritage Briefcase",
     category: "bags",
     price: 7200,
-    images: [IMG.studio.bagBlack, IMG.bag2, IMG.studio.bagBrown],
+    images: [IMG.bag4, IMG.bag5, IMG.bag7],
     colors: [{ name: "Black", hex: "#141414" }],
     short: "Classic double-gusset briefcase in black leather.",
     description:
@@ -445,7 +445,7 @@ export const products: Product[] = [
     compareAt: 4300,
     badge: "Sale",
     isNew: true,
-    images: [IMG.studio.bagTan, IMG.bag2, IMG.studio.bagBrown],
+    images: [IMG.bag6, IMG.bag7],
     colors: [{ name: "Tan", hex: "#A87445" }],
     short: "Minimal, lightweight messenger for 14\" laptops.",
     description:
@@ -479,31 +479,6 @@ export const officeLook = {
     { productId: "p15", color: "Cognac" },
   ],
 };
-
-/** Section F — 3D showcase line-up */
-export const showcase = [
-  {
-    model: "watch" as const,
-    productId: "p12",
-    eyebrow: "Timepieces",
-    detail: "40 mm brushed steel · sapphire-coated glass · Japanese quartz",
-    fallback: IMG.studio.watchSteel,
-  },
-  {
-    model: "bag" as const,
-    productId: "p15",
-    eyebrow: "Office Bags",
-    detail: "Full-grain leather · 15.6\" laptop sleeve · solid brass hardware",
-    fallback: IMG.studio.bagBrown,
-  },
-  {
-    model: "belt" as const,
-    productId: "p09",
-    eyebrow: "Leather Goods",
-    detail: "Vegetable-tanned leather · hand-burnished edges · 35 mm",
-    fallback: IMG.studio.beltBrown,
-  },
-];
 
 /** Section K — clearly fictional demo reviews */
 export const demoReviews = [

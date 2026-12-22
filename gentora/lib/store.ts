@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { CartItem } from "./types";
-import { getProductById } from "@/data/products";
+import { getProductById } from "@/lib/catalog";
 
 type Toast = { id: number; message: string; kind?: "success" | "info" };
 

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import ProductCard from "@/components/products/ProductCard";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { bestSellers } from "@/data/products";
+import { bestSellers } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
 const FILTERS = [
@@ -17,7 +17,7 @@ const FILTERS = [
 
 export default function BestSellers() {
   const [f, setF] = useState("all");
-  const list = bestSellers.filter((p) => f === "all" || (f === "accessories" ? ["belts", "watches", "bags"].includes(p.category) : p.category === f));
+  const list = bestSellers().filter((p) => f === "all" || (f === "accessories" ? ["belts", "watches", "bags"].includes(p.category) : p.category === f));
 
   return (
     <section className="border-t border-line bg-ink py-28 lg:py-36" aria-label="Best sellers">

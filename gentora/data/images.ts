@@ -2,8 +2,6 @@
  * Central image registry.
  * Remote photography is sourced from Unsplash (free to use under the Unsplash License:
  * https://unsplash.com/license). Swap any URL here and it updates everywhere.
- * Local /images/studio/* files are studio renders generated from Vesture’s own
- * procedural 3D models (see components/3d) — no third-party licence required.
  */
 const u = (id: string, w = 1600) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=80`;
@@ -37,16 +35,20 @@ export const IMG = {
   bag1: u("photo-1548036328-c9fa89d128fa"),
   bag2: u("photo-1590874103328-eac38a683ce7"),
 
-  // Local studio renders (always available)
-  studio: {
-    watchSteel: "/images/studio/watch-steel.jpg",
-    watchNoir: "/images/studio/watch-noir.jpg",
-    watchGold: "/images/studio/watch-gold.jpg",
-    bagBrown: "/images/studio/bag-brown.jpg",
-    bagBlack: "/images/studio/bag-black.jpg",
-    bagTan: "/images/studio/bag-tan.jpg",
-    beltBlack: "/images/studio/belt-black.jpg",
-    beltBrown: "/images/studio/belt-brown.jpg",
-    beltTan: "/images/studio/belt-tan.jpg",
-  },
+  belt1: u("photo-1664286074176-5206ee5dc878"),
+  belt2: u("photo-1624222247344-550fb60583dc"),
+  belt3: u("photo-1711443982852-b3df5c563448"),
+  belt4: u("photo-1664286074240-d7059e004dff"),
+  belt5: u("photo-1637868796504-32f45a96d5a0"),
+  watch4: u("photo-1542496658-e33a6d0d50f6"),
+  watch5: u("photo-1596574556890-40f0563f2bbe"),
+  watch6: u("photo-1602752975366-5520991f958d"),
+  watch7: u("photo-1573261821759-fdd1b36d9ca5"),
+  watch8: u("photo-1618215649872-6e3143a716ec"),
+  watch9: u("photo-1633869699811-cd4f63049b36"),
+  bag3: u("photo-1517612228538-cefdbc2c01e7"),
+  bag4: u("photo-1603219527847-24c87f552a77"),
+  bag5: u("photo-1787675315614-dbec146cbb9a"),
+  bag6: u("photo-1763034179057-acad3a072568"),
+  bag7: u("photo-1473188588951-666fce8e7c68"),
 } as const;

@@ -12,7 +12,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ChevronLeft, ChevronRight, Heart, Plus } from "lucide-react";
 import SmartImage from "@/components/ui/SmartImage";
-import { getProduct } from "@/data/products";
+import { getProduct } from "@/lib/catalog";
 import { useShop } from "@/lib/store";
 import { useHydrated } from "@/hooks/useHydrated";
 import { usePrefersReducedMotion } from "@/hooks/useReducedMotion";
@@ -27,7 +27,7 @@ const LOOKS = [
   { name: "Smart casual", image: u("photo-1622450180332-3da1126f10a4"), pos: "50% 30%", items: ["oxford-light-blue-shirt", "stone-chino-trouser", "premium-leather-belt"] },
   { name: "Shirt & trouser", image: u("photo-1624835567150-0c530a20d8cc"), pos: "50% 25%", items: ["oxford-light-blue-shirt", "navy-pleated-trouser", "heritage-steel-watch"] },
   { name: "The commute", image: u("photo-1623880840102-7df0a9f3545b"), pos: "50% 25%", items: ["executive-navy-shirt", "heritage-briefcase", "classic-gold-dress-watch"] },
-].map((l) => ({ ...l, products: l.items.map((s) => getProduct(s)).filter(Boolean) as Product[] }));
+];
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -66,7 +66,7 @@ export default function Hero() {
     if (l) l.scrollTo(y, { duration: 1.2 }); else window.scrollTo({ top: y, behavior: "smooth" });
   };
 
-  const look = LOOKS[i];
+  const look = { ...LOOKS[i], products: LOOKS[i].items.map((s) => getProduct(s)).filter(Boolean) as Product[] };
 
   return (
     <section className="relative bg-ink" aria-label="Vesture’s lookbook">

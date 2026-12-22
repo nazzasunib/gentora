@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { products, getProduct, getCategory } from "@/data/products";
+import { getCategory } from "@/data/products";
+import { listProducts } from "@/lib/db";
 import ProductDetail from "./ProductDetail";
 import { SITE } from "@/lib/utils";
 
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const p = getProduct(slug);
+  const p = (await listProducts()).find((x) => x.slug === slug);
   if (!p) return { title: "Product not found" };
   return {
     title: p.name,
@@ -21,7 +20,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const products = await listProducts();
+  const product = products.find((x) => x.slug === slug);
   if (!product) notFound();
   const related = products.filter((p) => p.id !== product.id && (p.category === product.category || getCategory(p.category)?.group === getCategory(product.category)?.group)).slice(0, 4);
   const jsonLd = {

@@ -3,3 +3,7 @@ node_modules
 out
 *.tsbuildinfo
 .env*.local
+
+.wrangler
+.open-next
+cloudflare-env.d.ts

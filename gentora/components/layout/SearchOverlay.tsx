@@ -6,14 +6,15 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Search, X } from "lucide-react";
 import { useShop } from "@/lib/store";
-import { products, categories } from "@/data/products";
+import { categories } from "@/data/products";
+import { allProducts } from "@/lib/catalog";
 import SmartImage from "@/components/ui/SmartImage";
 import Price from "@/components/ui/Price";
 
 export function searchProducts(q: string) {
   const t = q.trim().toLowerCase();
   if (!t) return [];
-  return products.filter((p) => {
+  return allProducts().filter((p) => {
     const cat = categories.find((c) => c.id === p.category)?.name ?? "";
     return [p.name, p.short, cat, ...p.colors.map((c) => c.name)].join(" ").toLowerCase().includes(t);
   });

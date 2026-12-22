@@ -81,7 +81,7 @@ export default function CartClient() {
                     <div className="flex justify-between border-t border-line pt-4 text-base font-semibold"><dt>Total</dt><dd className="tabular-nums">{formatBDT(total)}</dd></div>
                   </dl>
                   <Link href="/checkout" className="btn-gold mt-8 w-full">Proceed to Checkout <ArrowRight size={15} /></Link>
-                  <p className="mt-4 text-center text-[11px] text-muted">Demo checkout — no payment will be taken.</p>
+                  <p className="mt-4 text-center text-[11px] text-muted">Cash on delivery — pay when it arrives.</p>
                 </div>
               </aside>
             </div>
