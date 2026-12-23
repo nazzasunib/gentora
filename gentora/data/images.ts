@@ -81,7 +81,7 @@ export const BAG = {
 
 /** Full-length photos for the home page. */
 export const SCENE = {
-  cityTan: u("photo-1790802924861-31d0137eb533", 1400),
+  cityTan: `https://images.unsplash.com/photo-1790802924861-31d0137eb533?auto=format&fit=crop&ar=2:3&crop=focalpoint&fp-x=0.75&fp-y=0.45&fp-z=1.2&w=1400&q=80`,
   espresso: u("photo-1667687038826-3d00484bce96", 1400),
   burgundy: u("photo-1763598461615-610264129bea", 1400),
   crimson: u("photo-1770844063638-19e37f8c42eb", 1400),

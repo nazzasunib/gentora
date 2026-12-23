@@ -16,11 +16,12 @@ export const SITE = {
   // Shown in the footer and on the contact page. Leave a field empty to hide it.
   contact: {
     email: "",
-    phone: "",
-    address: "",
+    phone: "+880 1746-185052",
+    whatsapp: "8801746185052",
+    address: "North Baridhara, Gulshan 2, Dhaka 1212, Bangladesh",
     hours: "Sat–Thu · 10:00–20:00",
   },
-  social: { facebook: "", instagram: "" },
+  social: { facebook: "https://www.facebook.com/share/19XJB9tAqb/", instagram: "" },
   freeShippingThreshold: 5000,
   shippingFee: 120,
 };

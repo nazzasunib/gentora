@@ -6,6 +6,7 @@ import CartDrawer from "@/components/cart/CartDrawer";
 import SearchOverlay from "@/components/layout/SearchOverlay";
 import QuickView from "@/components/products/QuickView";
 import Toasts from "@/components/layout/Toasts";
+import WhatsApp from "@/components/layout/WhatsApp";
 
 /** Storefront chrome (header, cart, search …). The admin area renders without it. */
 export default function SiteChrome({ footer, children }: { footer: React.ReactNode; children: React.ReactNode }) {
@@ -19,6 +20,7 @@ export default function SiteChrome({ footer, children }: { footer: React.ReactNo
       <CartDrawer />
       <QuickView />
       <SearchOverlay />
+      <WhatsApp />
       <Toasts />
     </>
   );

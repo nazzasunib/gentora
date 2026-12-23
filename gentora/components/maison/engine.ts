@@ -31,11 +31,15 @@ export function startHome(root, hooks) {
   const pad = (k) => String(k).padStart(2, "0");
   let p = 0, target = 0, shown = -1, auto = 0;
   const sticky = () => window.innerWidth > 760;
+  // Waiting looks peek out on the left, but never reach the headline.
+  let gap = 17;
+  const fit = () => { const f = imgs[0]; gap = sticky() && f ? Math.max(6, Math.min(22, (f.offsetLeft / f.offsetWidth) * 100 / 2.4)) : 17; };
+  on(window, "resize", fit); fit();
   function paint() {
     imgs.forEach((el, i) => {
       const d = i - p;
       let x, s, o, b;
-      if (d >= 0) { x = -d * 17; s = 1 - Math.min(d, 3) * 0.13; o = Math.max(0, 1 - d * 0.32); b = Math.min(d, 3) * 3.5; }
+      if (d >= 0) { x = -d * gap; s = 1 - Math.min(d, 3) * 0.13; o = Math.max(0, 1 - d * 0.32); b = Math.min(d, 3) * 3.5; }
       else { x = -d * 40; s = 1 - d * 0.12; o = Math.max(0, 1 + d * 1.6); b = -d * 6; }
       el.style.transform = "translateX(" + x.toFixed(2) + "%) scale(" + s.toFixed(3) + ")";
       el.style.opacity = o.toFixed(3);
@@ -90,8 +94,8 @@ export function startHome(root, hooks) {
     if (sec) sec.style.marginTop = -Math.round(stage.offsetHeight * 0.44) + "px";
     const R = doc(run), S = doc(stage), B = doc(box), T = doc(tg), H = window.innerHeight;
     const fr = last.parentNode.offsetWidth, w = last.offsetWidth || fr * 0.7, endTop = R.y + R.h - S.h + (B.y - S.y);
-    const nr = last.naturalWidth && last.naturalHeight ? last.naturalWidth / last.naturalHeight : 0.75, tw = Math.min(T.w, T.h * nr);
-    G = { sx: B.x + B.w - fr + (fr - w) / 2, sy: endTop, sw: w, sh: B.h, tx: T.x + (T.w - tw) / 2, ty: T.y, tw: tw, th: T.h, s0: R.y + R.h - S.h, s1: Math.max(R.y + R.h - S.h + 120, T.y - H * 0.3) };
+    const tw = T.w;
+    G = { sx: B.x + last.parentNode.offsetLeft + (fr - w) / 2, sy: endTop, sw: w, sh: B.h, tx: T.x + (T.w - tw) / 2, ty: T.y, tw: tw, th: T.h, s0: R.y + R.h - S.h, s1: Math.max(R.y + R.h - S.h + 120, T.y - H * 0.3) };
     C = bento ? $$(":scope > .mc", bento).map((el) => { const d = doc(el); return { el: el, x: d.x + d.w / 2, y: d.y + d.h / 2 }; }) : [];
     update();
   }
@@ -136,7 +140,7 @@ export function startHome(root, hooks) {
     G0.flyBusy = q > 0.001 && q < 0.999;
     if (q >= 0.999) G0.flyLanded = true;
     if (q <= 0.001) { fly.style.transition = "none"; fly.style.opacity = "0"; scrub(0, G.sx + G.sw / 2, G.sy + G.sh / 2); return; }
-    const z = ease(Math.min(1, q / 0.6)), x = lerp(G.sx, G.tx, e), y = lerp(G.sy, G.ty, e), w = lerp(G.sw, G.tw, z), h = lerp(G.sh, G.th, z), f = lerp(7, 0, z);
+    const z = ease(Math.min(1, q / 0.6)), x = lerp(G.sx, G.tx, e), y = lerp(G.sy, G.ty, e), w = lerp(G.sw, G.tw, z), h = lerp(G.sh, G.th, z), f = 0;
     scrub(q, x + w / 2, y + h / 2);
     fly.style.width = w.toFixed(1) + "px"; fly.style.height = h.toFixed(1) + "px";
     fly.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";

@@ -783,9 +783,9 @@ export const officeLook = {
   title: "The complete office look",
   image: SCENE.cityTan,
   items: [
-    { productId: "p29", color: "Tan", x: 83, y: 73 },
-    { productId: "p01", size: "M", color: "White", x: 71, y: 20 },
-    { productId: "p06", size: "32", color: "Charcoal", x: 66, y: 58 },
+    { productId: "p29", color: "Tan", x: 80, y: 86 },
+    { productId: "p01", size: "M", color: "White", x: 66, y: 24 },
+    { productId: "p06", size: "32", color: "Charcoal", x: 60, y: 70 },
   ],
 };
 

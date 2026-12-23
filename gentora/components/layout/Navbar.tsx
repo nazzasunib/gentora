@@ -76,10 +76,10 @@ export default function Navbar() {
       <header className="fixed inset-x-0 top-0 z-50 bg-ink/[0.92] backdrop-blur-[10px]">
         <nav className="container-site grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-2" aria-label="Main">
           <div className="flex items-center gap-3">
-            <button className="-ml-2 p-2 lg:hidden" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
+            <button className="-ml-2 p-2 xl:hidden" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
               {menuOpen ? <X size={22} strokeWidth={1.5} /> : <Menu size={22} strokeWidth={1.5} />}
             </button>
-            <ul className="hidden items-center gap-5 xl:gap-6 lg:flex">
+            <ul className="hidden items-center gap-5 xl:gap-6 xl:flex">
               <Suspense fallback={null}>
                 <NavLinks />
               </Suspense>
@@ -109,7 +109,7 @@ export default function Navbar() {
       <AnimatePresence>
         {menuOpen && (
           <motion.div
-            className="fixed inset-0 z-40 flex flex-col bg-ink pt-24 lg:hidden"
+            className="fixed inset-0 z-40 flex flex-col bg-ink pt-24 xl:hidden"
             initial={{ clipPath: "inset(0 0 100% 0)" }}
             animate={{ clipPath: "inset(0 0 0% 0)" }}
             exit={{ clipPath: "inset(0 0 100% 0)" }}

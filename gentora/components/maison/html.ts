@@ -28,12 +28,13 @@ const href = (p: Product) => `/product/${esc(p.slug)}`;
 const out = (p: Product) => p.stock !== undefined && p.stock <= 0;
 const was = (p: Product) => (discountPct(p.price, p.compareAt) ? ` <s>${formatBDT(p.compareAt!)}</s>` : "");
 
+/** pos: which part of the photo stays in view when the screen is narrow (keeps the bag visible). */
 const LOOKS = [
-  { image: SCENE.cityTan, items: ["city-tan-briefcase", "slim-laptop-messenger", "hand-strap-portfolio", "everyday-work-tote"] },
-  { image: SCENE.espresso, items: ["executive-zip-briefcase", "commuter-laptop-briefcase", "slimline-document-briefcase", "heritage-briefcase"] },
-  { image: SCENE.burgundy, items: ["chairman-hard-briefcase", "classic-attache-case", "double-buckle-briefcase", "crimson-document-briefcase"] },
-  { image: SCENE.crimson, items: ["crimson-document-briefcase", "flap-front-briefcase", "vintage-frame-satchel", "weathered-office-messenger"] },
-  { image: SCENE.portfolio, items: ["hand-strap-portfolio", "slim-meeting-folio", "zip-laptop-sleeve", "black-office-backpack"] },
+  { image: SCENE.espresso, pos: "70%", items: ["executive-zip-briefcase", "commuter-laptop-briefcase", "slimline-document-briefcase", "heritage-briefcase"] },
+  { image: SCENE.cityTan, pos: "85%", items: ["city-tan-briefcase", "slim-laptop-messenger", "hand-strap-portfolio", "everyday-work-tote"] },
+  { image: SCENE.burgundy, pos: "8%", items: ["chairman-hard-briefcase", "classic-attache-case", "double-buckle-briefcase", "crimson-document-briefcase"] },
+  { image: SCENE.crimson, pos: "50%", items: ["crimson-document-briefcase", "flap-front-briefcase", "vintage-frame-satchel", "weathered-office-messenger"] },
+  { image: SCENE.portfolio, pos: "50%", items: ["hand-strap-portfolio", "slim-meeting-folio", "zip-laptop-sleeve", "black-office-backpack"] },
 ];
 
 function mCard(p: Product, big = false) {
@@ -52,8 +53,8 @@ export function homeHtml(products: Product[]): string {
   const family = (g: "apparel" | "accessories") => list.filter((p) => categories.find((c) => c.id === p.category)?.group === g);
 
   // ---- hero looks
-  const looks = LOOKS.map((l) => ({ image: l.image, items: l.items.map(bySlug).filter((p): p is Product => !!p) })).filter((l) => l.items.length);
-  if (!looks.length) list.slice(0, 5).forEach((p) => looks.push({ image: p.images[0], items: [p] }));
+  const looks = LOOKS.map((l) => ({ image: l.image, pos: l.pos, items: l.items.map(bySlug).filter((p): p is Product => !!p) })).filter((l) => l.items.length);
+  if (!looks.length) list.slice(0, 5).forEach((p) => looks.push({ image: p.images[0], pos: "50%", items: [p] }));
 
   // ---- new arrivals: five cards per side of the box, bags first
   const bags = list.filter((p) => p.category === "bags");
@@ -102,10 +103,10 @@ export function homeHtml(products: Product[]): string {
   <div class="m-copy"><p class="m-k">Premium office bags · Bangladesh</p>
     <h1 class="m-h">Carry the day <em>with confidence.</em></h1>
     <p class="m-p">Briefcases, laptop bags and folios for the modern professional, with the formal wear to match. Cash on Delivery nationwide.</p></div>
-  <div class="m-imgs">${looks.map((L, i) => `<a class="m-img" data-i="${i}" href="${href(L.items[0])}" aria-label="${esc(L.items[0].name)}"><span class="m-fr"><span class="m-bk" style="background-image:url('${esc(sized(L.image, 200))}')"></span></span><img src="${esc(sized(L.image, 1200))}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></a>`).join("")}</div>
+  <div class="m-imgs">${looks.map((L, i) => `<a class="m-img" data-i="${i}" href="${href(L.items[0])}" aria-label="${esc(L.items[0].name)}"><span class="m-fr"><span class="m-bk" style="background-image:url('${esc(sized(L.image, 200))}')"></span></span><img src="${esc(sized(L.image, 1200))}" alt="" style="object-position:${L.pos} 50%" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></a>`).join("")}</div>
   <aside class="m-side"><p class="m-in">In this look</p><div class="m-lists">${looks.map((L, i) => {
     const p = L.items[0], off = discountPct(p.price, p.compareAt), more = L.items.slice(1, 4);
-    return `<div class="m-list m-det${i ? "" : " on"}" data-i="${i}"><h3><a href="${href(p)}">${esc(p.name)}</a></h3><p class="m-dp">${formatBDT(p.price)}${was(p)}${off ? ` <em>-${off}%</em>` : ""}</p>${p.short ? `<p class="m-ds">${esc(p.short)}</p>` : ""}${more.length ? `<div class="m-more">${more.map((x) => `<a href="${href(x)}" title="${esc(x.name)}" aria-label="${esc(x.name)}"><img src="${im(x, 240)}" alt="" loading="lazy"></a>`).join("")}</div>` : ""}<div class="m-act">${out(p) ? "" : `<button type="button" class="m-addb" data-add="${esc(p.id)}">Add to bag</button>`}<a href="${href(p)}">View details</a><button type="button" class="wish" data-wish="${esc(p.id)}" aria-label="Save ${esc(p.name)}">${icon("heart")}</button></div></div>`;
+    return `<div class="m-list m-det${i ? "" : " on"}" data-i="${i}"><h3><a href="${href(p)}">${esc(p.name)}</a></h3><p class="m-dp">${formatBDT(p.price)}${was(p)}${off ? ` <em>-${off}%</em>` : ""}</p>${p.short ? `<p class="m-ds">${esc(p.short)}</p>` : ""}${more.length ? `<div class="m-more">${more.map((x) => `<a href="${href(x)}" title="${esc(x.name)}" aria-label="${esc(x.name)}"><img src="${im(x, 240)}" alt=""${i ? ' loading="lazy"' : ""}></a>`).join("")}</div>` : ""}<div class="m-act">${out(p) ? "" : `<button type="button" class="m-addb" data-add="${esc(p.id)}">Add to bag</button>`}<a href="${href(p)}">View details</a><button type="button" class="wish" data-wish="${esc(p.id)}" aria-label="Save ${esc(p.name)}">${icon("heart")}</button></div></div>`;
   }).join("")}</div></aside>
 </div></div></section>
 
