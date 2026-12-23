@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { listProducts } from "@/lib/db";
-import { getCategory } from "@/data/products";
+import { getCategory, LEGACY_PHOTOS, products as starterProducts } from "@/data/products";
 import { formatBDT } from "@/lib/utils";
 import { deleteProductAction, importStarterAction, toggleProductAction } from "../../actions";
 import { DeleteButton } from "../../ui";
@@ -14,15 +14,17 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const q = (sp.q ?? "").toLowerCase();
   const all = await listProducts({ includeInactive: true });
   const list = q ? all.filter((p) => `${p.name} ${p.category} ${p.slug}`.toLowerCase().includes(q)) : all;
+  const byId = new Map(all.map((p) => [p.id, p]));
+  const pending = starterProducts.filter((s) => { const p = byId.get(s.id); return !p || (LEGACY_PHOTOS[s.id] && p.images[0]?.includes(LEGACY_PHOTOS[s.id])); }).length;
   return (
     <>
       <PageTitle title="Products" sub={`${all.length} products in the catalogue`} action={<Link href="/admin/products/new" className="btn-gold"><Plus size={15} /> Add product</Link>} />
       {sp.saved && <p className="mb-5 border border-[#3c7a4a]/40 bg-[#3c7a4a]/10 px-4 py-3 text-[13px] text-[#2c5c37]">Saved “{sp.saved}”.</p>}
       {sp.deleted && <p className="mb-5 border border-line bg-[#fff]/70 px-4 py-3 text-[13px]">Product deleted.</p>}
-      {all.length === 0 && (
+      {pending > 0 && (
         <form action={importStarterAction} className="mb-5 border border-line bg-[#fff]/70 p-5">
-          <p className="mb-3 text-[14px]">Your catalogue is empty. Import the 17 starter products to begin (you can edit or delete them afterwards).</p>
-          <button className="btn-gold">Import starter catalogue</button>
+          <p className="mb-3 text-[14px]">{all.length === 0 ? `Your catalogue is empty. Import the ${starterProducts.length} sample products to begin.` : `${pending} sample products are new or have new photos. Your own changes to names, prices and stock are kept.`} You can edit or delete them afterwards.</p>
+          <button className="btn-gold">{all.length === 0 ? "Import starter catalogue" : "Add the new samples"}</button>
         </form>
       )}
       <form className="mb-5"><input name="q" defaultValue={sp.q} placeholder="Search products…" className="w-full max-w-sm border border-line bg-[#fff] px-3.5 py-2.5 text-[14px] text-deep outline-none focus:border-deep" /></form>

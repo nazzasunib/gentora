@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { adminCount, createAdmin, currentAdmin, endSession, startSession, verifyLogin } from "@/lib/auth";
 import { deleteProduct, getProductRow, saveProduct, setOrderStatus } from "@/lib/db";
-import { CATEGORY_IDS, products as starterProducts } from "@/data/products";
+import { CATEGORY_IDS, LEGACY_PHOTOS, products as starterProducts } from "@/data/products";
 import type { OrderStatus, Product } from "@/lib/types";
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -113,12 +113,15 @@ export async function toggleProductAction(f: FormData) {
   revalidatePath("/", "layout");
 }
 
-/** Copies the built-in starter catalogue into the database (only products that are missing). */
+/** Copies the built-in starter catalogue into the database (products that are missing), and refreshes old sample photos. */
 export async function importStarterAction() {
   await guard();
   for (let i = 0; i < starterProducts.length; i++) {
     const p = starterProducts[i];
-    if (!(await getProductRow(p.id))) await saveProduct({ ...p, sort: i + 1 });
+    const row = await getProductRow(p.id);
+    if (!row) await saveProduct({ ...p, stock: p.stock ?? 20, sort: i + 1 });
+    // An imported sample that still has its old photo gets the new photo and text. Name, price and stock stay as they are.
+    else if (LEGACY_PHOTOS[p.id] && row.images[0]?.includes(LEGACY_PHOTOS[p.id])) await saveProduct({ ...row, images: p.images, colors: p.colors, short: p.short, description: p.description, specs: p.specs });
   }
   revalidatePath("/", "layout");
   redirect("/admin/products?saved=Starter%20catalogue");

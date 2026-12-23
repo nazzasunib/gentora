@@ -12,11 +12,11 @@ import { cn } from "@/lib/utils";
 
 export const NAV = [
   { label: "All Products", href: "/shop" },
+  { label: "Office Bags", href: "/shop?category=bags" },
   { label: "Shirts", href: "/shop?category=shirts" },
   { label: "Pants", href: "/shop?category=pants" },
   { label: "Accessories", href: "/shop?group=accessories" },
   { label: "Deals", href: "/shop?filter=sale" },
-  { label: "About", href: "/about" },
 ];
 
 function NavLinks({ onNavigate, mobile }: { onNavigate?: () => void; mobile?: boolean }) {

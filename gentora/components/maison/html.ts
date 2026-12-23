@@ -5,7 +5,7 @@
  */
 import type { Product } from "@/lib/types";
 import { categories, officeLook } from "@/data/products";
-import { IMG } from "@/data/images";
+import { IMG, SCENE } from "@/data/images";
 import { discountPct, formatBDT, SITE } from "@/lib/utils";
 
 const P: Record<string, string> = {
@@ -28,13 +28,12 @@ const href = (p: Product) => `/product/${esc(p.slug)}`;
 const out = (p: Product) => p.stock !== undefined && p.stock <= 0;
 const was = (p: Product) => (discountPct(p.price, p.compareAt) ? ` <s>${formatBDT(p.compareAt!)}</s>` : "");
 
-const u = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1400&q=80`;
 const LOOKS = [
-  { image: u("photo-1617137968427-85924c800a22"), items: ["executive-navy-shirt", "navy-pleated-trouser", "heritage-tan-belt", "classic-gold-dress-watch"] },
-  { image: u("photo-1618886614638-80e3c103d31a"), items: ["midnight-black-dress-shirt", "charcoal-wool-blend-trouser", "noir-chronograph", "reversible-executive-belt"] },
-  { image: u("photo-1622450180332-3da1126f10a4"), items: ["stone-chino-trouser", "oxford-light-blue-shirt", "premium-leather-belt", "slim-laptop-messenger"] },
-  { image: u("photo-1624835567150-0c530a20d8cc"), items: ["oxford-light-blue-shirt", "classic-slim-fit-trouser", "heritage-steel-watch", "premium-leather-belt"] },
-  { image: u("photo-1623880840102-7df0a9f3545b"), items: ["heritage-briefcase", "executive-navy-shirt", "classic-gold-dress-watch", "charcoal-wool-blend-trouser"] },
+  { image: SCENE.cityTan, items: ["city-tan-briefcase", "slim-laptop-messenger", "hand-strap-portfolio", "everyday-work-tote"] },
+  { image: SCENE.espresso, items: ["executive-zip-briefcase", "commuter-laptop-briefcase", "slimline-document-briefcase", "heritage-briefcase"] },
+  { image: SCENE.burgundy, items: ["chairman-hard-briefcase", "classic-attache-case", "double-buckle-briefcase", "crimson-document-briefcase"] },
+  { image: SCENE.crimson, items: ["crimson-document-briefcase", "flap-front-briefcase", "vintage-frame-satchel", "weathered-office-messenger"] },
+  { image: SCENE.portfolio, items: ["hand-strap-portfolio", "slim-meeting-folio", "zip-laptop-sleeve", "black-office-backpack"] },
 ];
 
 function mCard(p: Product, big = false) {
@@ -56,27 +55,35 @@ export function homeHtml(products: Product[]): string {
   const looks = LOOKS.map((l) => ({ image: l.image, items: l.items.map(bySlug).filter((p): p is Product => !!p) })).filter((l) => l.items.length);
   if (!looks.length) list.slice(0, 5).forEach((p) => looks.push({ image: p.images[0], items: [p] }));
 
-  // ---- new arrivals: five cards per side of the box
+  // ---- new arrivals: five cards per side of the box, bags first
+  const bags = list.filter((p) => p.category === "bags");
+  const used = new Set<string>();
+  const take = (l: Product[]) => { const g = l.filter((p) => !used.has(p.id)).slice(0, 5); if (g.length === 5) g.forEach((p) => used.add(p.id)); return g; };
   const fresh = list.filter((p) => p.isNew);
-  const firstFive = [...fresh, ...list.filter((p) => !p.isNew)].slice(0, 5);
   const groups = [
-    { t: "Just landed", l: firstFive },
-    { t: "Formal wear", l: chunk([...family("apparel")].reverse(), 5)[0] ?? [] },
-    { t: "Accessories", l: chunk([...family("accessories")].reverse(), 5)[0] ?? [] },
+    { t: "New bags", l: take([...bags.filter((p) => p.isNew), ...bags, ...fresh, ...list].filter((p, i, a) => a.indexOf(p) === i)) },
+    { t: "Briefcases", l: take(bags.filter((p) => /briefcase|attach/i.test(p.name))) },
+    { t: "Everyday carry", l: take(bags) },
+    { t: "Formal wear", l: take(family("apparel")) },
   ].filter((g, i) => !i || g.l.length === 5);
 
   const deals = list.filter((p) => discountPct(p.price, p.compareAt) > 0).sort((a, b) => discountPct(b.price, b.compareAt) - discountPct(a.price, a.compareAt)).slice(0, 8);
   const maxOff = deals.length ? discountPct(deals[0].price, deals[0].compareAt) : 0;
 
   // ---- best sellers: rows of four, best first
-  const rows = (["apparel", "accessories"] as const).flatMap((g) => {
-    const f = family(g);
-    return chunk([...f.filter((p) => p.isBestSeller), ...f.filter((p) => !p.isBestSeller)], 4).map((l) => ({ g, l }));
-  });
+  const families = [
+    { g: "bags", f: bags },
+    { g: "apparel", f: family("apparel") },
+    { g: "accessories", f: family("accessories").filter((p) => p.category !== "bags") },
+  ];
+  const rows = families.flatMap(({ g, f }) => chunk([...f.filter((p) => p.isBestSeller), ...f.filter((p) => !p.isBestSeller)], 4).slice(0, 2).map((l) => ({ g, l })));
   if (!rows.length) rows.push({ g: "apparel", l: list.slice(0, 4) });
 
-  const look = officeLook.items.map((i) => list.find((p) => p.id === i.productId)).filter((p): p is Product => !!p);
-  const spots = [[48, 30], [44, 68], [47, 52], [30, 50], [70, 78]];
+  const lookItems = officeLook.items.flatMap((i) => { const p = list.find((x) => x.id === i.productId); return p ? [{ p, x: i.x, y: i.y }] : []; });
+  const look = lookItems.map((i) => i.p);
+  const spots = lookItems.map((i) => [i.x, i.y]);
+  // the bag wall: bags not already in the first new-arrivals view
+  const wall = [...bags.filter((p) => !groups[0].l.includes(p)), ...bags.filter((p) => groups[0].l.includes(p))].slice(0, 8);
   const free = formatBDT(SITE.freeShippingThreshold);
   const trust = [
     ["truck", `Free delivery over ${free}`, `Otherwise ${formatBDT(SITE.shippingFee)}, nationwide`],
@@ -85,16 +92,16 @@ export function homeHtml(products: Product[]): string {
     ["shield", "Quality checked", "Inspected before it ships"],
   ];
   const promo = [
+    { k: "Office bags", t: "One good bag,", a: "every working day.", d: "Briefcases, laptop bags and folios that belong beside a suit.", c: "Shop office bags", h: "/shop?category=bags", i: SCENE.attache },
     ...(maxOff ? [{ k: `Special collection · up to ${maxOff}% off`, t: "Upgrade your professional style,", a: "for less.", d: "Discover selected essentials for a sharper everyday look.", c: "Shop the offers", h: "/shop?filter=sale", i: IMG.offers }] : []),
-    { k: "New arrivals", t: "Dress sharp.", a: "Lead with confidence.", d: "Formal shirts and tailored trousers for the modern professional.", c: "Shop new in", h: "/shop?filter=new", i: IMG.heroAlt },
-    { k: "Accessories", t: "The details that", a: "finish the look.", d: "Belts, watches and office bags, chosen to work with everything you wear.", c: "Shop accessories", h: "/shop?group=accessories", i: IMG.watch5 },
+    { k: "Formal wear", t: "Dress sharp.", a: "Lead with confidence.", d: "Formal shirts and tailored trousers for the modern professional.", c: "Shop shirts", h: "/shop?category=shirts", i: IMG.heroAlt },
   ];
 
   return `
 <section class="m-run" id="mrun" style="--n:${looks.length}"><div class="m-stage"><div class="m-wrap m-w">
-  <div class="m-copy"><p class="m-k">Men’s formal wear · Bangladesh</p>
-    <h1 class="m-h">Dress sharp. <em>Lead with confidence.</em></h1>
-    <p class="m-p">Formal shirts, tailored trousers, leather belts, watches and office bags for the modern professional. Cash on Delivery nationwide.</p></div>
+  <div class="m-copy"><p class="m-k">Premium office bags · Bangladesh</p>
+    <h1 class="m-h">Carry the day <em>with confidence.</em></h1>
+    <p class="m-p">Briefcases, laptop bags and folios for the modern professional, with the formal wear to match. Cash on Delivery nationwide.</p></div>
   <div class="m-imgs">${looks.map((L, i) => `<a class="m-img" data-i="${i}" href="${href(L.items[0])}" aria-label="${esc(L.items[0].name)}"><span class="m-fr"><span class="m-bk" style="background-image:url('${esc(sized(L.image, 200))}')"></span></span><img src="${esc(sized(L.image, 1200))}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></a>`).join("")}</div>
   <aside class="m-side"><p class="m-in">In this look</p><div class="m-lists">${looks.map((L, i) => {
     const p = L.items[0], off = discountPct(p.price, p.compareAt), more = L.items.slice(1, 4);
@@ -107,7 +114,9 @@ export function homeHtml(products: Product[]): string {
 
 <section class="m-trust"><div class="m-w"><ul>${trust.map(([ic, t, d]) => `<li>${icon(ic)}<div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ul></div></section>
 
-<section class="m-sec" id="cats"><div class="m-w"><div class="m-head"><h2>Shop by category</h2><a href="/shop">View all ${icon("arrow")}</a></div>
+${wall.length >= 4 ? `<section class="m-sec" id="bags"><div class="m-w"><div class="m-head"><div><p class="m-k">Briefcases, laptop bags, folios and totes</p><h2>The office bag collection</h2></div><a href="/shop?category=bags">All ${bags.length} bags ${icon("arrow")}</a></div><div class="m-grid4 m-wall">${wall.slice(0, wall.length >= 8 ? 8 : 4).map((p) => mCard(p)).join("")}</div></div></section>` : ""}
+
+<section class="m-sec" id="cats"${wall.length >= 4 ? ' style="padding-top:0"' : ""}><div class="m-w"><div class="m-head"><h2>Shop by category</h2><a href="/shop">View all ${icon("arrow")}</a></div>
 <ul class="m-cats">${categories.map((c) => { const n = list.filter((p) => p.category === c.id).length; return `<li><a href="/shop?category=${c.id}"><div class="m-cim"><img src="${esc(sized(c.image, 700))}" alt="" loading="lazy"></div><h3>${esc(c.name)}</h3><p>${n} product${n === 1 ? "" : "s"}</p></a></li>`; }).join("")}</ul></div></section>
 
 ${deals.length ? `<section class="m-rail" id="deals"><div class="m-w"><p class="m-k">Limited-time prices</p><h2>Today’s deals</h2></div>
@@ -116,7 +125,7 @@ ${deals.length ? `<section class="m-rail" id="deals"><div class="m-w"><p class="
 <div class="m-marq"><div>${Array(3).fill("<span>Cash on delivery</span><span>Nationwide delivery</span><span>7-day returns</span><span>Quality checked</span><span>Vesture’s</span>").join("")}</div></div></section>` : ""}
 
 ${look.length > 1 ? `<section class="m-sec m-stl"><div class="m-w"><div class="m-head"><div><p class="m-k">Shop the look</p><h2>The complete office look</h2></div></div>
-<div class="m-stlg"><div class="m-stlim"><img src="${esc(sized(officeLook.image, 1200))}" alt="Man in a complete office look" loading="lazy">${look.map((p, i) => `<button type="button" class="m-dot${i ? "" : " on"}" style="left:${spots[i][0]}%;top:${spots[i][1]}%" data-dot="${i}" aria-label="${esc(p.name)}">${i + 1}</button>`).join("")}<p>Tap a dot to find the piece</p></div>
+<div class="m-stlg"><div class="m-stlim"><img src="${esc(sized(officeLook.image, 1200))}" alt="Man in a dark coat and tie carrying a tan briefcase" loading="lazy">${look.map((p, i) => `<button type="button" class="m-dot${i ? "" : " on"}" style="left:${spots[i][0]}%;top:${spots[i][1]}%" data-dot="${i}" aria-label="${esc(p.name)}">${i + 1}</button>`).join("")}<p>Tap a dot to find the piece</p></div>
 <div><p class="m-in">In this look</p><ul class="m-list on m-stll">${look.map((p, i) => `<li data-dotli="${i}" class="${i ? "" : "hl"}"><a href="${href(p)}"><img src="${im(p, 240)}" alt="" loading="lazy"><i>${i + 1}</i></a><div><a href="${href(p)}">${esc(p.name)}</a><span>${formatBDT(p.price)}</span></div><button type="button" class="m-plus" data-add="${esc(p.id)}" aria-label="Add ${esc(p.name)} to bag">+</button></li>`).join("")}</ul>
 <div class="m-bundle"><div><b>Complete the look</b><span>All ${look.length} pieces in one order</span></div><b>${formatBDT(look.reduce((a, p) => a + p.price, 0))}</b><button type="button" class="m-black" data-addall="1">Add full look to bag ${icon("arrow")}</button></div></div></div></div></section>` : ""}
 

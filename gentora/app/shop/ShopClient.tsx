@@ -24,6 +24,9 @@ const FILTERS = [
   { id: "sale", label: "On Sale" },
 ];
 
+/** Featured order follows the category order: bags first. */
+const ORDER = categories.map((c) => c.id);
+
 export default function ShopClient() {
   const params = useSearchParams();
   const router = useRouter();
@@ -47,6 +50,7 @@ export default function ShopClient() {
     if (filter === "new") l = l.filter((p) => p.isNew);
     if (filter === "best") l = l.filter((p) => p.isBestSeller);
     if (filter === "sale") l = l.filter((p) => !!p.compareAt);
+    if (sort === "featured") l.sort((a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category));
     if (sort === "price-asc") l.sort((a, b) => a.price - b.price);
     if (sort === "price-desc") l.sort((a, b) => b.price - a.price);
     if (sort === "new") l.sort((a, b) => Number(!!b.isNew) - Number(!!a.isNew));

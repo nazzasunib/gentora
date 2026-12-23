@@ -197,3 +197,4 @@ footer .tmq{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent
 .m-bento .mc-im img:not(.pf-fill){object-fit:cover;object-position:50% 25%}
 .m-k{font-size:13px;color:var(--mu);margin:0 0 14px;letter-spacing:.02em}
 .m-marq span{color:var(--mi)}
+.m-wall{row-gap:36px}

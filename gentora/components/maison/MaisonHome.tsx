@@ -37,7 +37,7 @@ export default function MaisonHome({ html }: { html: string }) {
     const all = t.closest("[data-addall]");
     if (all) {
       e.preventDefault();
-      const items = officeLook.items.filter((i) => getProductById(i.productId));
+      const items = officeLook.items.filter((i) => getProductById(i.productId)).map(({ productId, size, color }) => ({ productId, size, color }));
       bagFx(ref.current?.querySelector(".m-stlim img"), "add", () => {
         const s = useShop.getState();
         items.forEach((i) => s.addToCart(i, { silent: true }));

@@ -40,7 +40,7 @@ export default function Footer() {
         <div className="mf-g">
           <div>
             <Link href="/" aria-label="Vesture’s — home" className="block w-fit text-[#f3eee5]"><LogoMark className="h-14" /></Link>
-            <p className="mt-5 max-w-xs text-[14px] leading-relaxed text-[#b9b1a4]">Premium formal shirts, tailored trousers, leather belts, watches and office bags, delivered across Bangladesh.</p>
+            <p className="mt-5 max-w-xs text-[14px] leading-relaxed text-[#b9b1a4]">Premium office bags, formal shirts, tailored trousers, belts and watches, delivered across Bangladesh.</p>
             {lines.length > 0 && <ul className="mt-5 space-y-3 text-[14px]">{lines.map(({ Icon, v, href }) => <li key={v} className="flex items-center gap-2.5"><Icon size={15} />{href ? <a href={href}>{v}</a> : v}</li>)}</ul>}
             {soc.length > 0 && <div className="mt-5 flex gap-2">{soc.map(({ Icon, n, href }) => <a key={n} href={href} target="_blank" rel="noopener noreferrer" aria-label={`Vesture’s on ${n}`} className="grid h-10 w-10 place-items-center rounded-full border border-[#f3eee5]/25"><Icon size={16} /></a>)}</div>}
           </div>
