@@ -71,6 +71,11 @@ export async function listProducts(opts: { includeInactive?: boolean } = {}): Pr
     const { results } = await db
       .prepare(`SELECT * FROM products ${opts.includeInactive ? "" : "WHERE active = 1"} ORDER BY sort ASC, created_at DESC`)
       .all<Row>();
+    // Nothing imported yet: the storefront shows the starter catalogue (the admin still sees the empty list).
+    if (!results.length && !opts.includeInactive) {
+      const n = await db.prepare("SELECT COUNT(*) AS n FROM products").first<{ n: number }>();
+      if (!n?.n) return seedProducts;
+    }
     return results.map(rowToProduct);
   } catch {
     return seedProducts; // tables not created yet

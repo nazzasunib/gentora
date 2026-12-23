@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: p.name,
     description: `${p.short} ${p.description}`.slice(0, 158),
-    openGraph: { title: `${p.name} · Vesture’s`, description: p.short, images: p.images[0].startsWith("/") ? [p.images[0]] : undefined },
+    openGraph: { title: `${p.name} · Vesture’s`, description: p.short, images: p.images.slice(0, 1) },
   };
 }
 
@@ -23,7 +23,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const products = await listProducts();
   const product = products.find((x) => x.slug === slug);
   if (!product) notFound();
-  const related = products.filter((p) => p.id !== product.id && (p.category === product.category || getCategory(p.category)?.group === getCategory(product.category)?.group)).slice(0, 4);
+  const related = products.filter((p) => p.id !== product.id && (p.category === product.category || getCategory(p.category)?.group === getCategory(product.category)?.group)).slice(0, 10);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -32,7 +32,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     brand: { "@type": "Brand", name: "Vesture’s" },
     category: getCategory(product.category)?.name,
     image: product.images.map((i) => (i.startsWith("/") ? `${SITE.url}${i}` : i)),
-    offers: { "@type": "Offer", priceCurrency: "BDT", price: product.price, availability: "https://schema.org/InStock" },
+    offers: { "@type": "Offer", priceCurrency: "BDT", price: product.price, availability: product.stock === 0 ? "https://schema.org/OutOfStock" : "https://schema.org/InStock" },
   };
   return (
     <>

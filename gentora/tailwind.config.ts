@@ -23,11 +23,11 @@ const config: Config = {
         cream: "#F5F2EC",
       },
       fontFamily: {
-        display: ['"Bodoni Moda"', "Didot", "Georgia", "serif"],
-        sans: ['"Hanken Grotesk Variable"', '"Hanken Grotesk"', "system-ui", "sans-serif"],
+        display: ["Taka", '"Bodoni Moda"', "Didot", "Georgia", "serif"],
+        sans: ["Taka", '"Hanken Grotesk Variable"', '"Hanken Grotesk"', "system-ui", "sans-serif"],
       },
       letterSpacing: { luxe: "0.32em", wide2: "0.18em" },
-      maxWidth: { site: "1400px" },
+      maxWidth: { site: "1280px" },
       transitionTimingFunction: { luxe: "cubic-bezier(0.22, 1, 0.36, 1)" },
       keyframes: {
         scrollDot: { "0%": { transform: "translateY(0)", opacity: "0" }, "30%": { opacity: "1" }, "100%": { transform: "translateY(18px)", opacity: "0" } },

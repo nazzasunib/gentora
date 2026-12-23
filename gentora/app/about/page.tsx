@@ -3,7 +3,6 @@ import Link from "next/link";
 import PageHeader from "@/components/ui/PageHeader";
 import SmartImage from "@/components/ui/SmartImage";
 import Reveal from "@/components/ui/Reveal";
-import BrandValues from "@/components/home/BrandValues";
 import { IMG } from "@/data/images";
 
 export const metadata: Metadata = {
@@ -30,7 +29,11 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
-      <BrandValues />
+      <section className="maison m-sec m-story" style={{ paddingTop: 0 }}><div className="m-w"><ul className="m-vals">
+        <li><b>Premium quality</b><span>Carefully selected products with quality materials and refined finishing.</span></li>
+        <li><b>Timeless style</b><span>Classic designs that work across professional settings.</span></li>
+        <li><b>Everyday comfort</b><span>Designed to keep you comfortable throughout your working day.</span></li>
+      </ul></div></section>
     </>
   );
 }

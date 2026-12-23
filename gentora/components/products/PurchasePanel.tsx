@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Heart, Minus, Plus, Check } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { useShop } from "@/lib/store";
 import { useHydrated } from "@/hooks/useHydrated";
+import { bagFx } from "@/components/maison/engine";
 import { cn } from "@/lib/utils";
 
 export function QtyStepper({ value, onChange, min = 1, max = 10, small }: { value: number; onChange: (n: number) => void; min?: number; max?: number; small?: boolean }) {
@@ -21,8 +23,10 @@ export function QtyStepper({ value, onChange, min = 1, max = 10, small }: { valu
   );
 }
 
-export default function PurchasePanel({ product, onAdded, compact }: { product: Product; onAdded?: () => void; compact?: boolean }) {
-  const { addToCart, toggleWishlist, wishlist } = useShop();
+export default function PurchasePanel({ product, onAdded, photo, buyNow }: { product: Product; onAdded?: () => void; photo?: () => HTMLImageElement | null; buyNow?: boolean }) {
+  const { addToCart, toggleWishlist, wishlist, toast } = useShop();
+  const router = useRouter();
+  const out = product.stock !== undefined && product.stock <= 0;
   const hydrated = useHydrated();
   const [color, setColor] = useState(product.colors[0]?.name);
   const [size, setSize] = useState<string | undefined>(undefined);
@@ -33,16 +37,20 @@ export default function PurchasePanel({ product, onAdded, compact }: { product: 
   const needsSize = !!product.sizes?.length;
   const sizeLabel = product.category === "shirts" ? "Size" : product.category === "pants" ? "Waist (in)" : "Belt size (in)";
 
-  const add = () => {
+  const add = (mode: "add" | "buy") => {
     if (needsSize && !size) {
       setError(`Please select a ${sizeLabel.toLowerCase()}.`);
       return;
     }
     setError("");
-    addToCart({ productId: product.id, size, color, qty }, { open: !compact });
-    setAdded(true);
-    setTimeout(() => setAdded(false), 1800);
-    onAdded?.();
+    bagFx(photo?.() ?? null, mode, (fast: boolean) => {
+      addToCart({ productId: product.id, size, color, qty }, { silent: true });
+      if (mode === "buy") { setTimeout(() => router.push("/checkout"), fast ? 0 : 500); return; }
+      toast(`Added to bag${size ? ` · Size ${size}` : ""}`);
+      setAdded(true);
+      setTimeout(() => setAdded(false), 1800);
+      onAdded?.();
+    }, product.id);
   };
 
   return (
@@ -95,9 +103,10 @@ export default function PurchasePanel({ product, onAdded, compact }: { product: 
 
       <div className="flex flex-wrap items-stretch gap-3">
         <QtyStepper value={qty} onChange={setQty} />
-        <button type="button" onClick={add} className="btn-gold h-12 flex-1 py-0">
-          {added ? (<><Check size={16} /> Added</>) : "Add to Cart"}
+        <button type="button" onClick={() => add("add")} disabled={out} className={cn(buyNow ? "btn-ghost !border-white" : "btn-gold", "h-12 flex-1 whitespace-nowrap py-0")}>
+          {added ? (<><Check size={16} /> Added</>) : out ? "Out of stock" : "Add to bag"}
         </button>
+        {buyNow && <button type="button" onClick={() => add("buy")} disabled={out} className="btn-gold h-12 flex-1 whitespace-nowrap py-0">Buy now</button>}
         <button
           type="button"
           onClick={() => toggleWishlist(product.id)}

@@ -12,14 +12,15 @@ export const SITE = {
   tagline: "Dress Sharp. Lead with Confidence.",
   description:
     "Vesture’s — premium men's formal shirts, trousers, leather belts, wristwatches and office bags for the modern professional.",
-  url: "https://vestures.example.com",
-  // Editable demo contact details — replace before going live.
+  url: "https://vestures.online",
+  // Shown in the footer and on the contact page. Leave a field empty to hide it.
   contact: {
-    email: "hello@vestures.example",
-    phone: "+880 1XXX-XXXXXX",
-    address: "Your Store Address, Dhaka (demo)",
+    email: "",
+    phone: "",
+    address: "",
     hours: "Sat–Thu · 10:00–20:00",
   },
+  social: { facebook: "", instagram: "" },
   freeShippingThreshold: 5000,
   shippingFee: 120,
 };

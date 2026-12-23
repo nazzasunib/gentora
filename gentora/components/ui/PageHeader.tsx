@@ -4,7 +4,7 @@ import { RevealText } from "./Reveal";
 
 export default function PageHeader({ eyebrow, title, intro, crumbs = [] }: { eyebrow?: string; title: string; intro?: string; crumbs?: { label: string; href?: string }[] }) {
   return (
-    <header className="relative overflow-hidden border-b border-line bg-ink pb-14 pt-36 lg:pb-20 lg:pt-44">
+    <header className="relative overflow-hidden border-b border-line bg-ink pb-10 pt-24 lg:pb-12 lg:pt-28">
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(50% 80% at 85% 0%, rgba(198,164,106,0.12), transparent 70%)" }} />
       <div className="container-site relative">
         <nav aria-label="Breadcrumb" className="mb-8">
@@ -19,7 +19,7 @@ export default function PageHeader({ eyebrow, title, intro, crumbs = [] }: { eye
           </ol>
         </nav>
         {eyebrow && <p className="eyebrow mb-4">{eyebrow}</p>}
-        <h1 className="h-display text-5xl sm:text-7xl lg:text-8xl"><RevealText text={title} /></h1>
+        <h1 className="h-display text-5xl sm:text-6xl lg:text-7xl"><RevealText text={title} /></h1>
         {intro && <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-muted">{intro}</p>}
       </div>
     </header>

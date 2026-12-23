@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useShop } from "@/lib/store";
 import { getCategory } from "@/data/products";
 import { getProductById } from "@/lib/catalog";
 import SmartImage from "@/components/ui/SmartImage";
 import Price from "@/components/ui/Price";
-import Stars from "@/components/ui/Stars";
 import PurchasePanel from "./PurchasePanel";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +16,7 @@ export default function QuickView() {
   const { quickViewId, setQuickView } = useShop();
   const product = quickViewId ? getProductById(quickViewId) : undefined;
   const [img, setImg] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => setImg(0), [quickViewId]);
   useEffect(() => {
@@ -42,7 +42,7 @@ export default function QuickView() {
               <X size={18} />
             </button>
             <div className="bg-ink">
-              <div className="relative aspect-[4/5]">
+              <div className="relative aspect-[4/5]" ref={box}>
                 <SmartImage key={product.images[img]} src={product.images[img]} alt={product.name} fill sizes="(max-width:768px) 100vw, 50vw" className="object-cover" fallbackLabel={product.name} />
               </div>
               <div className="flex gap-2 p-3">
@@ -56,10 +56,9 @@ export default function QuickView() {
             <div className="p-6 sm:p-10">
               <p className="eyebrow">{getCategory(product.category)?.name}</p>
               <h2 className="mt-3 font-display text-4xl font-light">{product.name}</h2>
-              <div className="mt-3 flex items-center gap-3"><Stars value={product.rating} /><span className="text-xs text-muted">{product.rating.toFixed(1)}</span></div>
               <Price price={product.price} compareAt={product.compareAt} size="lg" className="mt-5" />
               <p className="mt-5 text-sm leading-relaxed text-muted">{product.description}</p>
-              <div className="mt-8"><PurchasePanel product={product} compact onAdded={() => setTimeout(() => setQuickView(null), 600)} /></div>
+              <div className="mt-8"><PurchasePanel product={product} photo={() => box.current?.querySelector("img") ?? null} onAdded={() => setQuickView(null)} /></div>
               <Link href={`/product/${product.slug}`} onClick={() => setQuickView(null)} className="link-underline mt-8 inline-block text-[11px] font-semibold uppercase tracking-wide2 text-gold">
                 View full details
               </Link>

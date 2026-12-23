@@ -20,8 +20,6 @@
     "@opennextjs/cloudflare": "^1.21.2",
     "clsx": "^2.1.1",
     "framer-motion": "^12.23.22",
-    "gsap": "^3.13.0",
-    "lenis": "^1.3.11",
     "lucide-react": "^0.544.0",
     "motion-dom": "^12.23.21",
     "motion-utils": "^12.23.6",

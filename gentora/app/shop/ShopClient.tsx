@@ -61,7 +61,7 @@ export default function ShopClient() {
     <>
       <PageHeader eyebrow="Shop" title={title} intro={intro} crumbs={[{ label: "Shop", href: cat || group ? "/shop" : undefined }, ...(cat || group ? [{ label: title }] : [])]} />
       <section className="bg-ink pb-32">
-        <div className="sticky top-[72px] z-30 border-b border-line bg-ink/90 backdrop-blur-xl">
+        <div className="sticky top-16 z-30 border-b border-line bg-ink/90 backdrop-blur-xl">
           <div className="container-site flex flex-col gap-4 py-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="group" aria-label="Category">
               <button onClick={() => set({ category: "", group: "" })} className={cn("chip shrink-0", !category && !group && "chip-active")}>All</button>

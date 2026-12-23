@@ -1,131 +1,93 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, Minus, Plus, RotateCcw, ShieldCheck, Truck } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Banknote, ChevronLeft, ChevronRight, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import type { Product } from "@/lib/types";
-import SmartImage from "@/components/ui/SmartImage";
 import Price from "@/components/ui/Price";
-import Stars from "@/components/ui/Stars";
 import PurchasePanel from "@/components/products/PurchasePanel";
-import ProductCard from "@/components/products/ProductCard";
+import Rail from "@/components/products/Rail";
+import { sized } from "@/components/maison/html";
 import { getCategory } from "@/data/products";
 import { cn, discountPct, formatBDT, SITE } from "@/lib/utils";
 
 export default function ProductDetail({ product, related }: { product: Product; related: Product[] }) {
   const [img, setImg] = useState(0);
-  const [open, setOpen] = useState<string | null>("details");
+  const main = useRef<HTMLImageElement>(null);
   const cat = getCategory(product.category)!;
   const off = discountPct(product.price, product.compareAt);
+  const n = product.images.length;
+  const stock = product.stock;
+  const state = stock === undefined || stock > 5 ? ["#0f7a46", "In stock"] : stock > 0 ? ["#8a5a00", `Only ${stock} left`] : ["#c0271f", "Out of stock"];
 
-  const sections = [
-    { id: "details", title: "Product details", body: <p className="leading-relaxed">{product.description}</p> },
-    {
-      id: "specs", title: "Specifications", body: (
-        <dl className="divide-y divide-line">
-          {product.specs.map((s) => (
-            <div key={s.label} className="grid grid-cols-[140px_1fr] gap-4 py-3">
-              <dt className="text-[11px] uppercase tracking-wide2 text-muted">{s.label}</dt>
-              <dd className="text-sm text-white/85">{s.value}</dd>
-            </div>
-          ))}
-        </dl>
-      ),
-    },
-    { id: "delivery", title: "Delivery & returns", body: <p className="leading-relaxed">Delivery across Bangladesh in 2–5 working days. Complimentary delivery on orders over {formatBDT(SITE.freeShippingThreshold)}; otherwise {formatBDT(SITE.shippingFee)}. Unworn items can be returned within 7 days. <Link href="/help/returns" className="text-gold underline-offset-4 hover:underline">Return policy</Link> (demo terms).</p> },
-  ];
+  const step = useCallback((d: number) => {
+    if (n < 2) return;
+    setImg((i) => (i + d + n) % n);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      main.current?.animate([{ opacity: 0.25, transform: `translateX(${d * 24}px)` }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.7,.3,1)" });
+  }, [n]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      if ((e.target as Element).closest?.("input,textarea,select,[role=dialog]")) return;
+      step(e.key === "ArrowLeft" ? -1 : 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [step]);
 
   return (
-    <>
-      <div className="bg-ink pt-28 lg:pt-32">
-        <div className="container-site">
-          <nav aria-label="Breadcrumb" className="mb-8">
-            <ol className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-wide2 text-muted">
-              <li><Link href="/" className="hover:text-gold">Home</Link></li>
-              <li className="flex items-center gap-2"><ChevronRight size={12} /><Link href="/shop" className="hover:text-gold">Shop</Link></li>
-              <li className="flex items-center gap-2"><ChevronRight size={12} /><Link href={`/shop?category=${cat.id}`} className="hover:text-gold">{cat.name}</Link></li>
-              <li className="flex items-center gap-2"><ChevronRight size={12} /><span aria-current="page" className="text-white/80">{product.name}</span></li>
-            </ol>
-          </nav>
-
-          <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
-            {/* gallery */}
-            <div className="lg:col-span-7">
-              <div className="flex flex-col-reverse gap-3 sm:flex-row">
-                <div className="no-scrollbar flex gap-3 overflow-x-auto sm:w-20 sm:flex-col" role="tablist" aria-label="Product images">
-                  {product.images.map((src, i) => (
-                    <button key={src + i} role="tab" aria-selected={img === i} aria-label={`Image ${i + 1}`} onClick={() => setImg(i)}
-                      className={cn("relative aspect-[4/5] w-16 shrink-0 overflow-hidden border sm:w-full", img === i ? "border-gold" : "border-transparent opacity-55 hover:opacity-100")}>
-                      <SmartImage src={src} alt="" fill sizes="80px" className="object-cover" fallbackLabel=" " />
-                    </button>
-                  ))}
-                </div>
-                <div className="group relative aspect-[4/5] flex-1 overflow-hidden bg-surface">
-                  <AnimatePresence mode="wait">
-                      <motion.div key={img} className="absolute inset-0" initial={{ opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-                        <SmartImage src={product.images[img]} alt={`${product.name} — view ${img + 1}`} fill priority sizes="(max-width:1024px) 100vw, 55vw" className="object-cover transition-transform duration-[1.4s] ease-luxe group-hover:scale-105" fallbackLabel={product.name} />
-                      </motion.div>
-                  </AnimatePresence>
-                  {product.badge && (
-                    <span className={cn("absolute left-4 top-4 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide2", product.compareAt ? "bg-cream text-deep" : "bg-ink/80 text-gold")}>{product.compareAt ? `Sale −${off}%` : product.badge}</span>
-                  )}
-                </div>
-              </div>
+    <div className="maison pt-16">
+      <div className="m-w">
+        <nav aria-label="Breadcrumb" className="py-5 text-[13px] text-muted">
+          <ol className="flex flex-wrap items-center gap-1.5">
+            <li><Link href="/" className="hover:text-white">Home</Link></li>
+            <li className="flex items-center gap-1.5"><ChevronRight size={13} /><Link href={`/shop?category=${cat.id}`} className="hover:text-white">{cat.name}</Link></li>
+            <li className="flex items-center gap-1.5"><ChevronRight size={13} /><span aria-current="page" className="font-medium text-white">{product.name}</span></li>
+          </ol>
+        </nav>
+        <div className="pd">
+          <div>
+            <div className="gal-m">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img ref={main} id="mainImg" className="gm" src={sized(product.images[img], 1200)} alt={product.name} fetchPriority="high" />
+              {n > 1 && <>
+                <button type="button" className="gnav l" onClick={() => step(-1)} aria-label="Previous photo"><ChevronLeft size={20} /></button>
+                <button type="button" className="gnav r" onClick={() => step(1)} aria-label="Next photo"><ChevronRight size={20} /></button>
+              </>}
             </div>
-
-            {/* info */}
-            <div className="lg:col-span-5">
-              <div className="lg:sticky lg:top-28">
-                <p className="eyebrow">{cat.name}</p>
-                <h1 className="h-display mt-4 text-4xl sm:text-5xl">{product.name}</h1>
-                <div className="mt-4 flex items-center gap-3"><Stars value={product.rating} /><span className="text-xs text-muted">{product.rating.toFixed(1)} · demo rating</span></div>
-                <Price price={product.price} compareAt={product.compareAt} size="lg" className="mt-6" />
-                {off > 0 && <p className="mt-1 text-xs text-gold">You save {formatBDT(product.compareAt! - product.price)}</p>}
-                <p className="mt-6 text-[15px] leading-relaxed text-white/70">{product.short}</p>
-                <div className="mt-8 border-t border-line pt-8"><PurchasePanel product={product} /></div>
-
-                <ul className="mt-8 grid gap-3 text-xs text-muted sm:grid-cols-3">
-                  <li className="flex items-center gap-2"><Truck size={15} className="text-gold" /> Free over ৳5,000</li>
-                  <li className="flex items-center gap-2"><RotateCcw size={15} className="text-gold" /> 7-day returns</li>
-                  <li className="flex items-center gap-2"><ShieldCheck size={15} className="text-gold" /> Quality checked</li>
-                </ul>
-
-                <div className="mt-10 border-t border-line">
-                  {sections.map((s) => (
-                    <div key={s.id} className="border-b border-line">
-                      <button onClick={() => setOpen(open === s.id ? null : s.id)} aria-expanded={open === s.id} className="flex w-full items-center justify-between py-5 text-left text-[12px] font-semibold uppercase tracking-wide2 hover:text-gold">
-                        {s.title} {open === s.id ? <Minus size={15} /> : <Plus size={15} />}
-                      </button>
-                      <AnimatePresence initial={false}>
-                        {open === s.id && (
-                          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.4 }} className="overflow-hidden">
-                            <div className="pb-6 text-sm text-white/70">{s.body}</div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  ))}
-                </div>
-              </div>
+            {n > 1 && <div className="thumbs">{product.images.map((src, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <button key={src + i} type="button" className={cn(i === img && "on")} onClick={() => setImg(i)} aria-label={`Image ${i + 1}`}><img src={sized(src, 200)} alt="" /></button>
+            ))}</div>}
+          </div>
+          <div>
+            <p className="m-k" style={{ marginBottom: 8 }}>{cat.name}</p>
+            <h1 className="text-[34px] leading-[1.1] sm:text-[42px]">{product.name}</h1>
+            <p className="mt-3 flex items-center gap-2 text-[14px] font-semibold" style={{ color: state[0] }}><i className="h-2 w-2 rounded-full bg-current" />{state[1]}</p>
+            <div className="mt-4 border-y border-line py-4">
+              <Price price={product.price} compareAt={product.compareAt} size="lg" />
+              {off > 0 && <p className="mt-1 text-[14px] font-medium" style={{ color: "#0f7a46" }}>You save {formatBDT(product.compareAt! - product.price)} ({off}%)</p>}
+            </div>
+            <p className="mt-4 text-[15px] text-muted">{product.short}</p>
+            <div className="mt-6"><PurchasePanel product={product} photo={() => main.current} buyNow /></div>
+            <div className="perks">
+              <div><Truck size={20} strokeWidth={1.6} /><span><b>Free over {formatBDT(SITE.freeShippingThreshold)}</b><small>Otherwise {formatBDT(SITE.shippingFee)}. 2–5 working days.</small></span></div>
+              <div><Banknote size={20} strokeWidth={1.6} /><span><b>Cash on Delivery</b><small>Pay when it arrives</small></span></div>
+              <div><RotateCcw size={20} strokeWidth={1.6} /><span><b>7-day returns</b><small>Unworn items. <Link href="/help/returns" className="underline">Policy</Link></small></span></div>
+              <div><ShieldCheck size={20} strokeWidth={1.6} /><span><b>Quality checked</b><small>Inspected before dispatch</small></span></div>
             </div>
           </div>
         </div>
-      </div>
 
-      {related.length > 0 && (
-        <section className="bg-ink py-28" aria-label="Related products">
-          <div className="container-site">
-            <div className="mb-12 flex items-end justify-between">
-              <h2 className="h-display text-4xl sm:text-5xl">Complete the look</h2>
-              <Link href={`/shop?category=${cat.id}`} className="link-underline text-[11px] font-semibold uppercase tracking-wide2 text-gold">View all</Link>
-            </div>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-12 lg:grid-cols-4 lg:gap-x-6">
-              {related.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
-            </div>
-          </div>
-        </section>
-      )}
-    </>
+        <div className="mt-14 grid gap-10 border-t border-line pt-10 lg:grid-cols-2 lg:gap-12">
+          <section><h2 className="mb-4 text-[26px]">Description</h2><p className="whitespace-pre-line leading-[1.7] text-muted">{product.description || product.short}</p></section>
+          {product.specs.length > 0 && <section><h2 className="mb-2 text-[26px]">Specifications</h2><dl className="divide-y divide-line">{product.specs.map((s) => <div key={s.label} className="grid grid-cols-[140px_1fr] gap-4 py-3 text-[14px]"><dt className="text-muted">{s.label}</dt><dd>{s.value}</dd></div>)}</dl></section>}
+        </div>
+
+        {related.length > 0 && <section className="m-sec"><div className="m-head"><h2>You may also like</h2><Link href={`/shop?category=${cat.id}`}>View all <ChevronRight size={15} /></Link></div><Rail products={related} label="Related products" /></section>}
+      </div>
+    </div>
   );
 }

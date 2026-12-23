@@ -4,6 +4,7 @@ import "@fontsource/bodoni-moda/500.css";
 import "@fontsource/bodoni-moda/400-italic.css";
 import "@fontsource-variable/hanken-grotesk";
 import "./globals.css";
+import "./maison.css";
 import Footer from "@/components/layout/Footer";
 import SiteChrome from "@/components/layout/SiteChrome";
 import CatalogProvider from "@/components/CatalogProvider";

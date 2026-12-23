@@ -479,35 +479,3 @@ export const officeLook = {
     { productId: "p15", color: "Cognac" },
   ],
 };
-
-/** Section K — clearly fictional demo reviews */
-export const demoReviews = [
-  {
-    name: "Arif R. (demo)",
-    role: "Product Manager",
-    rating: 5,
-    product: "Signature White Formal Shirt",
-    text: "The collar holds its shape all day and the fit is sharp without feeling tight. It has become my default for client meetings.",
-  },
-  {
-    name: "Tanvir H. (demo)",
-    role: "Entrepreneur",
-    rating: 5,
-    product: "Executive Leather Office Bag",
-    text: "Fits my laptop, charger and documents with room to spare. The leather looks even better after a few weeks of daily use.",
-  },
-  {
-    name: "Nafis K. (demo)",
-    role: "Bank Officer",
-    rating: 4,
-    product: "Heritage Steel Watch",
-    text: "Clean, understated and sits well under a cuff. Exactly the kind of watch I wanted for the office.",
-  },
-  {
-    name: "Samiul A. (demo)",
-    role: "Consultant",
-    rating: 5,
-    product: "Classic Slim Fit Trouser",
-    text: "The taper is perfect and the fabric barely creases on long commutes. I ordered a second colour within a week.",
-  },
-];

@@ -5,8 +5,8 @@ export const HELP_PAGES: Record<string, { title: string; intro: string; sections
     title: "Contact Us",
     intro: "Our style advisors are happy to help with sizing, orders and styling advice.",
     sections: [
-      { h: "Customer care", p: [`Email: ${SITE.contact.email}`, `Phone: ${SITE.contact.phone}`, `Hours: ${SITE.contact.hours}`] },
-      { h: "Visit", p: [SITE.contact.address, "These are editable demo details — replace them in lib/utils.ts before launch."] },
+      { h: "Customer care", p: [SITE.contact.email && `Email: ${SITE.contact.email}`, SITE.contact.phone && `Phone: ${SITE.contact.phone}`, `Hours: ${SITE.contact.hours}`, "We call you on the number you give at checkout to confirm every order."].filter(Boolean) },
+      ...(SITE.contact.address ? [{ h: "Visit", p: [SITE.contact.address] }] : []),
     ],
   },
   shipping: {
@@ -15,7 +15,6 @@ export const HELP_PAGES: Record<string, { title: string; intro: string; sections
     sections: [
       { h: "Delivery times", p: ["Inside Dhaka: 1–3 working days.", "Outside Dhaka: 3–5 working days."] },
       { h: "Delivery charges", p: [`Complimentary delivery on orders over ৳${SITE.freeShippingThreshold.toLocaleString()}.`, `Otherwise a flat ৳${SITE.shippingFee} delivery fee applies.`] },
-      { h: "Demo notice", p: ["These terms are sample content for this demonstration storefront."] },
     ],
   },
   returns: {
@@ -24,7 +23,6 @@ export const HELP_PAGES: Record<string, { title: string; intro: string; sections
     sections: [
       { h: "7-day returns", p: ["Unworn items with original tags and packaging can be returned within 7 days of delivery.", "Watches must be returned with protective film intact."] },
       { h: "Exchanges", p: ["Size exchanges on shirts and trousers are free of charge, subject to availability."] },
-      { h: "Demo notice", p: ["These terms are sample content for this demonstration storefront."] },
     ],
   },
   faq: {
@@ -33,26 +31,27 @@ export const HELP_PAGES: Record<string, { title: string; intro: string; sections
     sections: [
       { h: "How do I find my size?", id: "sizing", p: ["Shirts: S (38), M (39–40), L (41–42), XL (43–44), XXL (45–46) collar in cm.", "Trousers and belts: choose your waist size in inches. For belts, go one size up from your trouser waist."] },
       { h: "Is my cart saved?", p: ["Yes — your cart and wishlist are saved in this browser automatically."] },
-      { h: "Can I pay online?", p: ["This is a demo storefront. Checkout is simulated and no payment is processed."] },
+      { h: "Can I pay online?", p: ["Not yet. We accept Cash on Delivery: you pay when your order arrives."] },
       { h: "How should I care for leather?", p: ["Keep leather away from direct heat, wipe with a soft dry cloth and condition every few months."] },
     ],
   },
   privacy: {
     title: "Privacy Policy",
-    intro: "Sample policy for the Vesture’s demo storefront.",
+    intro: "What we keep, and why.",
     sections: [
-      { h: "What we store", p: ["This demo stores your cart and wishlist only in your own browser's local storage. No personal data is sent to a server."] },
-      { h: "Forms", p: ["Newsletter, account and checkout forms are frontend demonstrations — submitted details are not transmitted or saved."] },
-      { h: "Before launch", p: ["Replace this page with a privacy policy reviewed for your business and applicable law."] },
+      { h: "Your order", p: ["When you place an order we store your name, email, phone number, delivery address and the items you ordered. We use them only to confirm, deliver and support that order."] },
+      { h: "On your device", p: ["Your cart and wishlist are saved in your own browser."] },
+      { h: "Payments", p: ["We accept Cash on Delivery and do not collect card or mobile banking details."] },
     ],
   },
   terms: {
     title: "Terms & Conditions",
-    intro: "Sample terms for the Vesture’s demo storefront.",
+    intro: "The basics of ordering from Vesture’s.",
     sections: [
-      { h: "Demonstration only", p: ["Products, prices and reviews on this site are illustrative. No orders are fulfilled and no payments are taken."] },
+      { h: "Orders", p: ["An order is confirmed once we have reached you by phone. Items are subject to availability."] },
+      { h: "Prices", p: ["Prices are in Bangladeshi taka (৳). The delivery charge is shown at checkout before you place the order."] },
+      { h: "Returns", p: ["Unworn items can be returned within 7 days of delivery. See the Return Policy."] },
       { h: "Imagery", p: ["Lifestyle photography is sourced from Unsplash under the Unsplash License."] },
-      { h: "Before launch", p: ["Replace this page with terms reviewed for your business."] },
     ],
   },
 };
