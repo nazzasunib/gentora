@@ -6,7 +6,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
 import ProductCard from "@/components/products/ProductCard";
-import { categories } from "@/data/products";
+import { categories, getCategory } from "@/data/products";
+import type { Product } from "@/lib/types";
 import { allProducts } from "@/lib/catalog";
 import { searchProducts } from "@/components/layout/SearchOverlay";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,12 @@ const FILTERS = [
 
 /** Featured order follows the category order: bags first. */
 const ORDER = categories.map((c) => c.id);
+const soldOut = (p: Product) => p.stock !== undefined && p.stock <= 0;
+const GROUPS: Record<string, { name: string; intro: string }> = {
+  bags: { name: "Leather Bags", intro: "Business bags, backpacks, handbags, slings and travel pieces in real leather, by LeatherDot." },
+  apparel: { name: "Formal Wear", intro: "Formal shirts and tailored trousers for the working week." },
+  accessories: { name: "Accessories", intro: "Belts and watches, the details that finish the look." },
+};
 
 export default function ShopClient() {
   const params = useSearchParams();
@@ -46,11 +53,12 @@ export default function ShopClient() {
   const list = useMemo(() => {
     let l = q ? searchProducts(q) : [...allProducts()];
     if (category) l = l.filter((p) => p.category === category);
-    if (group === "accessories") l = l.filter((p) => ["belts", "watches", "bags"].includes(p.category));
+    if (group) l = l.filter((p) => getCategory(p.category)?.group === group);
     if (filter === "new") l = l.filter((p) => p.isNew);
     if (filter === "best") l = l.filter((p) => p.isBestSeller);
     if (filter === "sale") l = l.filter((p) => !!p.compareAt);
     if (sort === "featured") l.sort((a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category));
+    l.sort((a, b) => Number(soldOut(a)) - Number(soldOut(b)));
     if (sort === "price-asc") l.sort((a, b) => a.price - b.price);
     if (sort === "price-desc") l.sort((a, b) => b.price - a.price);
     if (sort === "new") l.sort((a, b) => Number(!!b.isNew) - Number(!!a.isNew));
@@ -58,21 +66,23 @@ export default function ShopClient() {
   }, [q, category, group, filter, sort]);
 
   const cat = categories.find((c) => c.id === category);
-  const title = cat ? cat.name : group === "accessories" ? "Accessories" : filter === "sale" ? "Offers" : filter === "new" ? "New Arrivals" : "The Collection";
-  const intro = cat?.description ?? (group === "accessories" ? "Belts, watches and office bags — the details that finish the look." : "Premium essentials designed for the modern gentleman.");
+  const title = cat ? cat.name : GROUPS[group] ? GROUPS[group].name : filter === "sale" ? "Offers" : filter === "new" ? "New Arrivals" : "The Collection";
+  const intro = cat?.description ?? GROUPS[group]?.intro ?? "Premium essentials designed for the modern gentleman.";
 
   return (
     <>
       <PageHeader eyebrow="Shop" title={title} intro={intro} crumbs={[{ label: "Shop", href: cat || group ? "/shop" : undefined }, ...(cat || group ? [{ label: title }] : [])]} />
       <section className="bg-ink pb-32">
         <div className="sticky top-16 z-30 border-b border-line bg-ink/90 backdrop-blur-xl">
-          <div className="container-site flex flex-col gap-4 py-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="container-site flex flex-col gap-3 py-3">
             <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="group" aria-label="Category">
               <button onClick={() => set({ category: "", group: "" })} className={cn("chip shrink-0", !category && !group && "chip-active")}>All</button>
-              {categories.map((c) => (
+              {categories.filter((c) => c.group === "bags").map((c) => (
                 <button key={c.id} onClick={() => set({ category: c.id, group: "" })} aria-pressed={category === c.id} className={cn("chip shrink-0", category === c.id && "chip-active")}>{c.short}</button>
               ))}
-              <button onClick={() => set({ category: "", group: "accessories" })} aria-pressed={group === "accessories"} className={cn("chip shrink-0", group === "accessories" && "chip-active")}>Accessories</button>
+              {["apparel", "accessories"].map((g) => (
+                <button key={g} onClick={() => set({ category: "", group: g })} aria-pressed={group === g} className={cn("chip shrink-0", group === g && "chip-active")}>{GROUPS[g].name}</button>
+              ))}
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <label className="relative flex-1 lg:w-56 lg:flex-none">

@@ -9,6 +9,7 @@ import { useShop } from "@/lib/store";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useBagAdd } from "@/components/maison/useBagAdd";
 import { warmCut } from "@/components/maison/engine";
+import { isStudio, sized } from "@/components/maison/html";
 import SmartImage from "@/components/ui/SmartImage";
 import { cn, discountPct, formatBDT } from "@/lib/utils";
 import { getCategory } from "@/data/products";
@@ -25,7 +26,7 @@ export default function ProductCard({ product, index = 0, priority = false }: { 
     <motion.article className="mc" initial={{ opacity: 0, y: 48 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-40px" }} transition={{ duration: 0.9, delay: (index % 4) * 0.09, ease: [0.2, 0.8, 0.2, 1] }}>
       <div className="mc-im" ref={box}>
         <Link href={`/product/${product.slug}`} tabIndex={-1} aria-hidden="true" className="absolute inset-0">
-          <SmartImage src={product.images[0]} alt="" fill priority={priority} sizes="(max-width: 640px) 50vw, 25vw" fallbackLabel={product.name} />
+          <SmartImage className={isStudio(product.images[0]) ? "pc" : undefined} src={sized(product.images[0], 700)} alt="" fill priority={priority} sizes="(max-width: 640px) 50vw, 25vw" fallbackLabel={product.name} />
         </Link>
         {tag && <span className="mc-tag">{tag}</span>}
         <button type="button" className={cn("mc-w wish", wished && "on")} aria-pressed={wished} aria-label={`Save ${product.name}`} onClick={() => toggleWishlist(product.id)}><Heart size={16} fill={wished ? "currentColor" : "none"} /></button>

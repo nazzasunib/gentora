@@ -1,4 +1,6 @@
-export type CategoryId = "shirts" | "pants" | "belts" | "watches" | "bags";
+export type BagCategoryId = "business" | "backpacks" | "totes" | "handbags" | "slings" | "travel" | "smallgoods";
+/** "bags" is the category of the earlier sample bags; it only exists for rows already in a database. */
+export type CategoryId = BagCategoryId | "shirts" | "pants" | "belts" | "watches" | "bags";
 
 export interface ColorOption {
   name: string;
@@ -32,7 +34,7 @@ export interface Category {
   short: string;
   description: string;
   image: string;
-  group: "apparel" | "accessories";
+  group: "bags" | "apparel" | "accessories";
 }
 
 export interface CartItem {

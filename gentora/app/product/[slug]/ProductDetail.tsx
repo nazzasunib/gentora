@@ -7,7 +7,7 @@ import type { Product } from "@/lib/types";
 import Price from "@/components/ui/Price";
 import PurchasePanel from "@/components/products/PurchasePanel";
 import Rail from "@/components/products/Rail";
-import { sized } from "@/components/maison/html";
+import { isStudio, sized } from "@/components/maison/html";
 import { getCategory } from "@/data/products";
 import { cn, discountPct, formatBDT, SITE } from "@/lib/utils";
 
@@ -49,7 +49,7 @@ export default function ProductDetail({ product, related }: { product: Product; 
         </nav>
         <div className="pd">
           <div>
-            <div className="gal-m">
+            <div className={cn("gal-m", isStudio(product.images[0]) && "studio")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img ref={main} id="mainImg" className="gm" src={sized(product.images[img], 1200)} alt={product.name} fetchPriority="high" />
               {n > 1 && <>

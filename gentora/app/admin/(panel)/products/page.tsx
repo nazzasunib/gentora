@@ -23,8 +23,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       {sp.deleted && <p className="mb-5 border border-line bg-[#fff]/70 px-4 py-3 text-[13px]">Product deleted.</p>}
       {pending > 0 && (
         <form action={importStarterAction} className="mb-5 border border-line bg-[#fff]/70 p-5">
-          <p className="mb-3 text-[14px]">{all.length === 0 ? `Your catalogue is empty. Import the ${starterProducts.length} sample products to begin.` : `${pending} sample products are new or have new photos. Your own changes to names, prices and stock are kept.`} You can edit or delete them afterwards.</p>
-          <button className="btn-gold">{all.length === 0 ? "Import starter catalogue" : "Add the new samples"}</button>
+          <p className="mb-3 text-[14px]">{all.length === 0 ? `Your catalogue is empty. Import the ${starterProducts.length} products to begin.` : `${pending} products are new or have new photos. Your own changes to names, prices and stock are kept, and the old placeholder bags are hidden.`} You can edit or delete them afterwards.</p>
+          <button className="btn-gold">{all.length === 0 ? "Import starter catalogue" : "Add the new products"}</button>
         </form>
       )}
       <form className="mb-5"><input name="q" defaultValue={sp.q} placeholder="Search products…" className="w-full max-w-sm border border-line bg-[#fff] px-3.5 py-2.5 text-[14px] text-deep outline-none focus:border-deep" /></form>

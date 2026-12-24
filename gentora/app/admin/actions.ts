@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { adminCount, createAdmin, currentAdmin, endSession, startSession, verifyLogin } from "@/lib/auth";
 import { deleteProduct, getProductRow, saveProduct, setOrderStatus } from "@/lib/db";
-import { CATEGORY_IDS, LEGACY_PHOTOS, products as starterProducts } from "@/data/products";
+import { CATEGORY_IDS, LEGACY_PHOTOS, OLD_SAMPLE_BAGS, products as starterProducts } from "@/data/products";
 import type { OrderStatus, Product } from "@/lib/types";
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -122,6 +122,11 @@ export async function importStarterAction() {
     if (!row) await saveProduct({ ...p, stock: p.stock ?? 20, sort: i + 1 });
     // An imported sample that still has its old photo gets the new photo and text. Name, price and stock stay as they are.
     else if (LEGACY_PHOTOS[p.id] && row.images[0]?.includes(LEGACY_PHOTOS[p.id])) await saveProduct({ ...row, images: p.images, colors: p.colors, short: p.short, description: p.description, specs: p.specs });
+  }
+  // The placeholder bags are not real stock: hide them (they stay in the admin and can be shown again).
+  for (const id of OLD_SAMPLE_BAGS) {
+    const row = await getProductRow(id);
+    if (row?.active) await saveProduct({ ...row, active: false });
   }
   revalidatePath("/", "layout");
   redirect("/admin/products?saved=Starter%20catalogue");

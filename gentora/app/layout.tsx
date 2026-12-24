@@ -13,13 +13,13 @@ import { SITE } from "@/lib/utils";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: { default: "Vesture’s — Premium Office Bags & Formal Wear", template: "%s · Vesture’s" },
+  title: { default: "Vesture’s — Leather Bags & Formal Wear", template: "%s · Vesture’s" },
   description: SITE.description,
   keywords: ["office bags", "briefcase", "laptop bag", "men's formal shirts", "formal pants", "leather belts", "men's watches", "Bangladesh", "Vesture’s"],
   openGraph: {
     type: "website",
     siteName: "Vesture’s",
-    title: "Vesture’s — Premium Office Bags & Formal Wear",
+    title: "Vesture’s — Leather Bags & Formal Wear",
     description: SITE.description,
     images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Vesture’s — premium men's fashion" }],
     locale: "en_BD",

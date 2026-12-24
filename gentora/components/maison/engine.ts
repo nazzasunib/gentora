@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { sized } from "./html";
 /**
  * Storefront animation engine, ported from the owner's store template (src/client.js, "Maison Editorial"):
  * scroll runway hero → picture glides into New arrivals → 3D box of new arrivals → shuffled deal cards
@@ -453,7 +454,7 @@ function plainCut(im) {
     const o = document.createElement("canvas"); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext("2d").drawImage(cv, -x0, -y0); return o.toDataURL("image/png");
   } catch (e) { return ""; }
 }
-const small = (u) => (/images\.unsplash\.com/.test(u) ? u.replace(/([?&])w=\d+/, "$1w=360") : u);
+const small = (u) => sized(u, 360);
 function getCut(id, url) {
   if (!cuts[id]) cuts[id] = new Promise((r) => {
     const im = new Image();

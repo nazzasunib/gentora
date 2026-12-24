@@ -11,7 +11,7 @@ export const SITE = {
   name: "Vesture’s",
   tagline: "Dress Sharp. Lead with Confidence.",
   description:
-    "Vesture’s — premium office bags, briefcases and laptop bags, with men's formal shirts, trousers, belts and watches. Cash on Delivery across Bangladesh.",
+    "Vesture’s — leather business bags, backpacks, handbags and travel bags by LeatherDot, with men's formal wear. Cash on Delivery across Bangladesh.",
   url: "https://vestures.online",
   // Shown in the footer and on the contact page. Leave a field empty to hide it.
   contact: {

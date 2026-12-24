@@ -11,11 +11,12 @@ import { useHydrated } from "@/hooks/useHydrated";
 import { cn } from "@/lib/utils";
 
 export const NAV = [
-  { label: "All Products", href: "/shop" },
-  { label: "Office Bags", href: "/shop?category=bags" },
-  { label: "Shirts", href: "/shop?category=shirts" },
-  { label: "Pants", href: "/shop?category=pants" },
-  { label: "Accessories", href: "/shop?group=accessories" },
+  { label: "All Bags", href: "/shop?group=bags" },
+  { label: "Business", href: "/shop?category=business" },
+  { label: "Backpacks", href: "/shop?category=backpacks" },
+  { label: "Handbags", href: "/shop?category=handbags" },
+  { label: "Travel", href: "/shop?category=travel" },
+  { label: "Formal", href: "/shop?group=apparel" },
   { label: "Deals", href: "/shop?filter=sale" },
 ];
 
