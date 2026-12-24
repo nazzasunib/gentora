@@ -1,0 +1,241 @@
+From 1b3ac358152efc049e198dc14dcf023c7b7c0750 Mon Sep 17 00:00:00 2001
+From: nazzasunib <mdnazzas@gmail.com>
+Date: Wed, 23 Dec 2026 17:37:32 +0600
+Subject: [PATCH] Clean hero on every screen size, contact details, WhatsApp
+ button
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015f7SXNaymGuyjf83FrWpBn
+---
+ gentora/app/maison.css                   |  7 +++++++
+ gentora/components/layout/Navbar.tsx     |  6 +++---
+ gentora/components/layout/SiteChrome.tsx |  2 ++
+ gentora/components/layout/WhatsApp.tsx   | 12 ++++++++++++
+ gentora/components/maison/engine.ts      | 12 ++++++++----
+ gentora/components/maison/html.ts        | 19 ++++++++++---------
+ gentora/data/images.ts                   |  2 +-
+ gentora/data/products.ts                 |  6 +++---
+ gentora/lib/utils.ts                     |  7 ++++---
+ 9 files changed, 50 insertions(+), 23 deletions(-)
+ create mode 100644 gentora/components/layout/WhatsApp.tsx
+
+diff --git a/gentora/app/maison.css b/gentora/app/maison.css
+index 0445aac..e2c61de 100644
+--- a/gentora/app/maison.css
++++ b/gentora/app/maison.css
+@@ -198,3 +198,10 @@ footer .tmq{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent
+ .m-k{font-size:13px;color:var(--mu);margin:0 0 14px;letter-spacing:.02em}
+ .m-marq span{color:var(--mi)}
+ .m-wall{row-gap:36px}
++/* hero: clean photo in its own 2:3 frame, no blurred bars or patches around it */
++.m-img .m-fr{display:none}
++.m-img img{width:100%;object-fit:cover;-webkit-mask-image:none;mask-image:none}
++.m-h{font-size:clamp(38px,3.1vw,54px);line-height:1}
++@media(min-width:761px){.m-imgs{margin-left:0}.m-img{inset:0 7% 0 auto;width:auto;height:100%;aspect-ratio:2/3;max-width:88%}}
++@media(min-width:1024px) and (max-width:1279px){.m-wrap{grid-template-columns:290px minmax(0,1fr) 270px;gap:20px}.m-h{font-size:39px}}
++@media(max-width:760px){.m-h{font-size:clamp(36px,11.6vw,50px)}.m-imgs{height:min(560px,125vw)}}
+diff --git a/gentora/components/layout/Navbar.tsx b/gentora/components/layout/Navbar.tsx
+index 85b3750..c584d79 100644
+--- a/gentora/components/layout/Navbar.tsx
++++ b/gentora/components/layout/Navbar.tsx
+@@ -76,10 +76,10 @@ export default function Navbar() {
+       <header className="fixed inset-x-0 top-0 z-50 bg-ink/[0.92] backdrop-blur-[10px]">
+         <nav className="container-site grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-2" aria-label="Main">
+           <div className="flex items-center gap-3">
+-            <button className="-ml-2 p-2 lg:hidden" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
++            <button className="-ml-2 p-2 xl:hidden" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
+               {menuOpen ? <X size={22} strokeWidth={1.5} /> : <Menu size={22} strokeWidth={1.5} />}
+             </button>
+-            <ul className="hidden items-center gap-5 xl:gap-6 lg:flex">
++            <ul className="hidden items-center gap-5 xl:gap-6 xl:flex">
+               <Suspense fallback={null}>
+                 <NavLinks />
+               </Suspense>
+@@ -109,7 +109,7 @@ export default function Navbar() {
+       <AnimatePresence>
+         {menuOpen && (
+           <motion.div
+-            className="fixed inset-0 z-40 flex flex-col bg-ink pt-24 lg:hidden"
++            className="fixed inset-0 z-40 flex flex-col bg-ink pt-24 xl:hidden"
+             initial={{ clipPath: "inset(0 0 100% 0)" }}
+             animate={{ clipPath: "inset(0 0 0% 0)" }}
+             exit={{ clipPath: "inset(0 0 100% 0)" }}
+diff --git a/gentora/components/layout/SiteChrome.tsx b/gentora/components/layout/SiteChrome.tsx
+index efc5a09..767e618 100644
+--- a/gentora/components/layout/SiteChrome.tsx
++++ b/gentora/components/layout/SiteChrome.tsx
+@@ -6,6 +6,7 @@ import CartDrawer from "@/components/cart/CartDrawer";
+ import SearchOverlay from "@/components/layout/SearchOverlay";
+ import QuickView from "@/components/products/QuickView";
+ import Toasts from "@/components/layout/Toasts";
++import WhatsApp from "@/components/layout/WhatsApp";
+ 
+ /** Storefront chrome (header, cart, search …). The admin area renders without it. */
+ export default function SiteChrome({ footer, children }: { footer: React.ReactNode; children: React.ReactNode }) {
+@@ -19,6 +20,7 @@ export default function SiteChrome({ footer, children }: { footer: React.ReactNo
+       <CartDrawer />
+       <QuickView />
+       <SearchOverlay />
++      <WhatsApp />
+       <Toasts />
+     </>
+   );
+diff --git a/gentora/components/layout/WhatsApp.tsx b/gentora/components/layout/WhatsApp.tsx
+new file mode 100644
+index 0000000..d0b2894
+--- /dev/null
++++ b/gentora/components/layout/WhatsApp.tsx
+@@ -0,0 +1,12 @@
++import { SITE } from "@/lib/utils";
++
++/** Floating WhatsApp button (hidden when no number is set). */
++export default function WhatsApp() {
++  if (!SITE.contact.whatsapp) return null;
++  return (
++    <a href={`https://wa.me/${SITE.contact.whatsapp}`} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp"
++      className="fixed bottom-[18px] right-[18px] z-[60] grid h-[54px] w-[54px] place-items-center rounded-full bg-[#25d366] text-[#fff] shadow-[0_6px_18px_rgba(0,0,0,0.2)]">
++      <svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28" aria-hidden="true"><path d="M12.04 2c-5.52 0-10 4.48-10 10 0 1.77.46 3.45 1.32 4.95L2 22l5.2-1.36a9.96 9.96 0 0 0 4.84 1.23h.01c5.52 0 10-4.48 10-10s-4.48-9.87-10.01-9.87zm5.87 14.2c-.25.7-1.45 1.37-2 1.46-.51.08-1.15.11-1.85-.12-.43-.14-.98-.32-1.68-.63-2.96-1.28-4.89-4.25-5.04-4.45-.15-.2-1.21-1.6-1.21-3.06 0-1.45.77-2.17 1.04-2.47.27-.3.6-.37.8-.37s.4 0 .58.01c.19.01.44-.07.68.52.25.6.86 2.07.93 2.22.08.15.13.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.44.52-.15.15-.3.31-.13.6.17.3.76 1.26 1.64 2.04 1.13 1 2.07 1.32 2.38 1.47.31.15.48.13.66-.08.18-.2.77-.89.97-1.2.2-.3.4-.25.68-.15.27.1 1.75.83 2.05.98.3.15.5.22.57.35.08.13.08.72-.17 1.42z" /></svg>
++    </a>
++  );
++}
+diff --git a/gentora/components/maison/engine.ts b/gentora/components/maison/engine.ts
+index 2de6527..f41cc9f 100644
+--- a/gentora/components/maison/engine.ts
++++ b/gentora/components/maison/engine.ts
+@@ -31,11 +31,15 @@ export function startHome(root, hooks) {
+   const pad = (k) => String(k).padStart(2, "0");
+   let p = 0, target = 0, shown = -1, auto = 0;
+   const sticky = () => window.innerWidth > 760;
++  // Waiting looks peek out on the left, but never reach the headline.
++  let gap = 17;
++  const fit = () => { const f = imgs[0]; gap = sticky() && f ? Math.max(6, Math.min(22, (f.offsetLeft / f.offsetWidth) * 100 / 2.4)) : 17; };
++  on(window, "resize", fit); fit();
+   function paint() {
+     imgs.forEach((el, i) => {
+       const d = i - p;
+       let x, s, o, b;
+-      if (d >= 0) { x = -d * 17; s = 1 - Math.min(d, 3) * 0.13; o = Math.max(0, 1 - d * 0.32); b = Math.min(d, 3) * 3.5; }
++      if (d >= 0) { x = -d * gap; s = 1 - Math.min(d, 3) * 0.13; o = Math.max(0, 1 - d * 0.32); b = Math.min(d, 3) * 3.5; }
+       else { x = -d * 40; s = 1 - d * 0.12; o = Math.max(0, 1 + d * 1.6); b = -d * 6; }
+       el.style.transform = "translateX(" + x.toFixed(2) + "%) scale(" + s.toFixed(3) + ")";
+       el.style.opacity = o.toFixed(3);
+@@ -90,8 +94,8 @@ export function startHome(root, hooks) {
+     if (sec) sec.style.marginTop = -Math.round(stage.offsetHeight * 0.44) + "px";
+     const R = doc(run), S = doc(stage), B = doc(box), T = doc(tg), H = window.innerHeight;
+     const fr = last.parentNode.offsetWidth, w = last.offsetWidth || fr * 0.7, endTop = R.y + R.h - S.h + (B.y - S.y);
+-    const nr = last.naturalWidth && last.naturalHeight ? last.naturalWidth / last.naturalHeight : 0.75, tw = Math.min(T.w, T.h * nr);
+-    G = { sx: B.x + B.w - fr + (fr - w) / 2, sy: endTop, sw: w, sh: B.h, tx: T.x + (T.w - tw) / 2, ty: T.y, tw: tw, th: T.h, s0: R.y + R.h - S.h, s1: Math.max(R.y + R.h - S.h + 120, T.y - H * 0.3) };
++    const tw = T.w;
++    G = { sx: B.x + last.parentNode.offsetLeft + (fr - w) / 2, sy: endTop, sw: w, sh: B.h, tx: T.x + (T.w - tw) / 2, ty: T.y, tw: tw, th: T.h, s0: R.y + R.h - S.h, s1: Math.max(R.y + R.h - S.h + 120, T.y - H * 0.3) };
+     C = bento ? $$(":scope > .mc", bento).map((el) => { const d = doc(el); return { el: el, x: d.x + d.w / 2, y: d.y + d.h / 2 }; }) : [];
+     update();
+   }
+@@ -136,7 +140,7 @@ export function startHome(root, hooks) {
+     G0.flyBusy = q > 0.001 && q < 0.999;
+     if (q >= 0.999) G0.flyLanded = true;
+     if (q <= 0.001) { fly.style.transition = "none"; fly.style.opacity = "0"; scrub(0, G.sx + G.sw / 2, G.sy + G.sh / 2); return; }
+-    const z = ease(Math.min(1, q / 0.6)), x = lerp(G.sx, G.tx, e), y = lerp(G.sy, G.ty, e), w = lerp(G.sw, G.tw, z), h = lerp(G.sh, G.th, z), f = lerp(7, 0, z);
++    const z = ease(Math.min(1, q / 0.6)), x = lerp(G.sx, G.tx, e), y = lerp(G.sy, G.ty, e), w = lerp(G.sw, G.tw, z), h = lerp(G.sh, G.th, z), f = 0;
+     scrub(q, x + w / 2, y + h / 2);
+     fly.style.width = w.toFixed(1) + "px"; fly.style.height = h.toFixed(1) + "px";
+     fly.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+diff --git a/gentora/components/maison/html.ts b/gentora/components/maison/html.ts
+index ab176a3..2168ab7 100644
+--- a/gentora/components/maison/html.ts
++++ b/gentora/components/maison/html.ts
+@@ -28,12 +28,13 @@ const href = (p: Product) => `/product/${esc(p.slug)}`;
+ const out = (p: Product) => p.stock !== undefined && p.stock <= 0;
+ const was = (p: Product) => (discountPct(p.price, p.compareAt) ? ` <s>${formatBDT(p.compareAt!)}</s>` : "");
+ 
++/** pos: which part of the photo stays in view when the screen is narrow (keeps the bag visible). */
+ const LOOKS = [
+-  { image: SCENE.cityTan, items: ["city-tan-briefcase", "slim-laptop-messenger", "hand-strap-portfolio", "everyday-work-tote"] },
+-  { image: SCENE.espresso, items: ["executive-zip-briefcase", "commuter-laptop-briefcase", "slimline-document-briefcase", "heritage-briefcase"] },
+-  { image: SCENE.burgundy, items: ["chairman-hard-briefcase", "classic-attache-case", "double-buckle-briefcase", "crimson-document-briefcase"] },
+-  { image: SCENE.crimson, items: ["crimson-document-briefcase", "flap-front-briefcase", "vintage-frame-satchel", "weathered-office-messenger"] },
+-  { image: SCENE.portfolio, items: ["hand-strap-portfolio", "slim-meeting-folio", "zip-laptop-sleeve", "black-office-backpack"] },
++  { image: SCENE.espresso, pos: "70%", items: ["executive-zip-briefcase", "commuter-laptop-briefcase", "slimline-document-briefcase", "heritage-briefcase"] },
++  { image: SCENE.cityTan, pos: "85%", items: ["city-tan-briefcase", "slim-laptop-messenger", "hand-strap-portfolio", "everyday-work-tote"] },
++  { image: SCENE.burgundy, pos: "8%", items: ["chairman-hard-briefcase", "classic-attache-case", "double-buckle-briefcase", "crimson-document-briefcase"] },
++  { image: SCENE.crimson, pos: "50%", items: ["crimson-document-briefcase", "flap-front-briefcase", "vintage-frame-satchel", "weathered-office-messenger"] },
++  { image: SCENE.portfolio, pos: "50%", items: ["hand-strap-portfolio", "slim-meeting-folio", "zip-laptop-sleeve", "black-office-backpack"] },
+ ];
+ 
+ function mCard(p: Product, big = false) {
+@@ -52,8 +53,8 @@ export function homeHtml(products: Product[]): string {
+   const family = (g: "apparel" | "accessories") => list.filter((p) => categories.find((c) => c.id === p.category)?.group === g);
+ 
+   // ---- hero looks
+-  const looks = LOOKS.map((l) => ({ image: l.image, items: l.items.map(bySlug).filter((p): p is Product => !!p) })).filter((l) => l.items.length);
+-  if (!looks.length) list.slice(0, 5).forEach((p) => looks.push({ image: p.images[0], items: [p] }));
++  const looks = LOOKS.map((l) => ({ image: l.image, pos: l.pos, items: l.items.map(bySlug).filter((p): p is Product => !!p) })).filter((l) => l.items.length);
++  if (!looks.length) list.slice(0, 5).forEach((p) => looks.push({ image: p.images[0], pos: "50%", items: [p] }));
+ 
+   // ---- new arrivals: five cards per side of the box, bags first
+   const bags = list.filter((p) => p.category === "bags");
+@@ -102,10 +103,10 @@ export function homeHtml(products: Product[]): string {
+   <div class="m-copy"><p class="m-k">Premium office bags · Bangladesh</p>
+     <h1 class="m-h">Carry the day <em>with confidence.</em></h1>
+     <p class="m-p">Briefcases, laptop bags and folios for the modern professional, with the formal wear to match. Cash on Delivery nationwide.</p></div>
+-  <div class="m-imgs">${looks.map((L, i) => `<a class="m-img" data-i="${i}" href="${href(L.items[0])}" aria-label="${esc(L.items[0].name)}"><span class="m-fr"><span class="m-bk" style="background-image:url('${esc(sized(L.image, 200))}')"></span></span><img src="${esc(sized(L.image, 1200))}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></a>`).join("")}</div>
++  <div class="m-imgs">${looks.map((L, i) => `<a class="m-img" data-i="${i}" href="${href(L.items[0])}" aria-label="${esc(L.items[0].name)}"><span class="m-fr"><span class="m-bk" style="background-image:url('${esc(sized(L.image, 200))}')"></span></span><img src="${esc(sized(L.image, 1200))}" alt="" style="object-position:${L.pos} 50%" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></a>`).join("")}</div>
+   <aside class="m-side"><p class="m-in">In this look</p><div class="m-lists">${looks.map((L, i) => {
+     const p = L.items[0], off = discountPct(p.price, p.compareAt), more = L.items.slice(1, 4);
+-    return `<div class="m-list m-det${i ? "" : " on"}" data-i="${i}"><h3><a href="${href(p)}">${esc(p.name)}</a></h3><p class="m-dp">${formatBDT(p.price)}${was(p)}${off ? ` <em>-${off}%</em>` : ""}</p>${p.short ? `<p class="m-ds">${esc(p.short)}</p>` : ""}${more.length ? `<div class="m-more">${more.map((x) => `<a href="${href(x)}" title="${esc(x.name)}" aria-label="${esc(x.name)}"><img src="${im(x, 240)}" alt="" loading="lazy"></a>`).join("")}</div>` : ""}<div class="m-act">${out(p) ? "" : `<button type="button" class="m-addb" data-add="${esc(p.id)}">Add to bag</button>`}<a href="${href(p)}">View details</a><button type="button" class="wish" data-wish="${esc(p.id)}" aria-label="Save ${esc(p.name)}">${icon("heart")}</button></div></div>`;
++    return `<div class="m-list m-det${i ? "" : " on"}" data-i="${i}"><h3><a href="${href(p)}">${esc(p.name)}</a></h3><p class="m-dp">${formatBDT(p.price)}${was(p)}${off ? ` <em>-${off}%</em>` : ""}</p>${p.short ? `<p class="m-ds">${esc(p.short)}</p>` : ""}${more.length ? `<div class="m-more">${more.map((x) => `<a href="${href(x)}" title="${esc(x.name)}" aria-label="${esc(x.name)}"><img src="${im(x, 240)}" alt=""${i ? ' loading="lazy"' : ""}></a>`).join("")}</div>` : ""}<div class="m-act">${out(p) ? "" : `<button type="button" class="m-addb" data-add="${esc(p.id)}">Add to bag</button>`}<a href="${href(p)}">View details</a><button type="button" class="wish" data-wish="${esc(p.id)}" aria-label="Save ${esc(p.name)}">${icon("heart")}</button></div></div>`;
+   }).join("")}</div></aside>
+ </div></div></section>
+ 
+diff --git a/gentora/data/images.ts b/gentora/data/images.ts
+index 55d96dd..91e0587 100644
+--- a/gentora/data/images.ts
++++ b/gentora/data/images.ts
+@@ -81,7 +81,7 @@ export const BAG = {
+ 
+ /** Full-length photos for the home page. */
+ export const SCENE = {
+-  cityTan: u("photo-1790802924861-31d0137eb533", 1400),
++  cityTan: `https://images.unsplash.com/photo-1790802924861-31d0137eb533?auto=format&fit=crop&ar=2:3&crop=focalpoint&fp-x=0.75&fp-y=0.45&fp-z=1.2&w=1400&q=80`,
+   espresso: u("photo-1667687038826-3d00484bce96", 1400),
+   burgundy: u("photo-1763598461615-610264129bea", 1400),
+   crimson: u("photo-1770844063638-19e37f8c42eb", 1400),
+diff --git a/gentora/data/products.ts b/gentora/data/products.ts
+index 034fb03..ce35281 100644
+--- a/gentora/data/products.ts
++++ b/gentora/data/products.ts
+@@ -783,9 +783,9 @@ export const officeLook = {
+   title: "The complete office look",
+   image: SCENE.cityTan,
+   items: [
+-    { productId: "p29", color: "Tan", x: 83, y: 73 },
+-    { productId: "p01", size: "M", color: "White", x: 71, y: 20 },
+-    { productId: "p06", size: "32", color: "Charcoal", x: 66, y: 58 },
++    { productId: "p29", color: "Tan", x: 80, y: 86 },
++    { productId: "p01", size: "M", color: "White", x: 66, y: 24 },
++    { productId: "p06", size: "32", color: "Charcoal", x: 60, y: 70 },
+   ],
+ };
+ 
+diff --git a/gentora/lib/utils.ts b/gentora/lib/utils.ts
+index 2883518..df88621 100644
+--- a/gentora/lib/utils.ts
++++ b/gentora/lib/utils.ts
+@@ -16,11 +16,12 @@ export const SITE = {
+   // Shown in the footer and on the contact page. Leave a field empty to hide it.
+   contact: {
+     email: "",
+-    phone: "",
+-    address: "",
++    phone: "+880 1746-185052",
++    whatsapp: "8801746185052",
++    address: "North Baridhara, Gulshan 2, Dhaka 1212, Bangladesh",
+     hours: "Sat–Thu · 10:00–20:00",
+   },
+-  social: { facebook: "", instagram: "" },
++  social: { facebook: "https://www.facebook.com/share/19XJB9tAqb/", instagram: "" },
+   freeShippingThreshold: 5000,
+   shippingFee: 120,
+ };
+-- 
+2.43.0
+
