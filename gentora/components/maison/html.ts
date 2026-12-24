@@ -117,16 +117,20 @@ export function homeHtml(products: Product[]): string {
   ];
 
   return `
-<section class="m-run" id="mrun" style="--n:${looks.length}"><div class="m-stage"><div class="m-wrap m-w">
-  <div class="m-copy"><p class="m-k">Leather bags by LeatherDot</p>
-    <h1 class="m-h">Carry the day <em>with confidence.</em></h1>
-    <p class="m-p">Business bags, backpacks, handbags and travel pieces in real leather, with the formal wear to match. Cash on Delivery nationwide.</p></div>
-  <div class="m-imgs">${looks.map((L, i) => `<a class="m-img" data-i="${i}" href="${href(L.items[0])}" aria-label="${esc(L.items[0].name)}"><span class="m-fr"><span class="m-bk" style="background-image:url('${esc(sized(L.image, 200))}')"></span></span><img src="${esc(sized(L.image, 1200))}" alt="" style="object-position:${L.pos} 50%" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></a>`).join("")}</div>
-  <aside class="m-side"><p class="m-in">In this look</p><div class="m-lists">${looks.map((L, i) => {
-    const p = L.items[0], off = discountPct(p.price, p.compareAt), more = L.items.slice(1, 4);
-    return `<div class="m-list m-det${i ? "" : " on"}" data-i="${i}"><h3><a href="${href(p)}">${esc(p.name)}</a></h3><p class="m-dp">${formatBDT(p.price)}${was(p)}${off ? ` <em>-${off}%</em>` : ""}</p>${p.short ? `<p class="m-ds">${esc(p.short)}</p>` : ""}${more.length ? `<div class="m-more">${more.map((x) => `<a href="${href(x)}" title="${esc(x.name)}" aria-label="${esc(x.name)}"><img src="${im(x, 240)}" alt=""${i ? ' loading="lazy"' : ""}></a>`).join("")}</div>` : ""}<div class="m-act">${out(p) ? "" : `<button type="button" class="m-addb" data-add="${esc(p.id)}">Add to bag</button>`}<a href="${href(p)}">View details</a><button type="button" class="wish" data-wish="${esc(p.id)}" aria-label="Save ${esc(p.name)}">${icon("heart")}</button></div></div>`;
-  }).join("")}</div></aside>
-</div></div></section>
+<section class="c-hero" id="mrun" style="--n:${looks.length}"><div class="c-stage">
+  <div class="c-frame">${looks.map((L, i) => `<img class="c-sl${i ? "" : " on"}" data-i="${i}" src="${esc(sized(L.image, 1600))}" alt="" style="object-position:${L.pos} 28%" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join("")}<span class="c-shade"></span></div>
+  <div class="c-word" aria-hidden="true">${[..."VESTURE’S"].map((c, i) => `<span style="--d:${i}"><i>${c}</i></span>`).join("")}</div>
+  <div class="c-copy"><p class="c-k">Leather bags &amp; formal wear · Dhaka</p>
+    <h1 class="c-h">Carry the day <em>with confidence.</em></h1>
+    <p class="c-p">Business bags, backpacks, handbags and travel pieces in real leather, with the formal wear to match. Cash on Delivery nationwide.</p>
+    <div class="c-cta"><a class="c-btn" href="/shop?group=bags">Shop bags ${icon("arrow")}</a><a class="c-ln" href="/shop?group=apparel">Formal wear</a></div></div>
+  <aside class="c-looks"><p class="c-in">In this look</p><div class="c-cards">${looks.map((L, i) => {
+    const p = L.items[0], off = discountPct(p.price, p.compareAt);
+    return `<div class="c-card${i ? "" : " on"}" data-i="${i}"><a class="c-th" href="${href(p)}" tabindex="-1" aria-hidden="true"><img${pc(p)} src="${im(p, 240)}" alt=""${i ? ' loading="lazy"' : ""}></a><div><h3><a href="${href(p)}">${esc(p.name)}</a></h3><p>${formatBDT(p.price)}${was(p)}${off ? ` <em>-${off}%</em>` : ""}</p><div class="c-act">${out(p) ? "" : `<button type="button" data-add="${esc(p.id)}">Add to bag</button>`}<a href="${href(p)}">View</a></div></div></div>`;
+  }).join("")}</div>
+  <div class="c-dots">${looks.map((_, i) => `<button type="button" data-go="${i}" class="${i ? "" : "on"}" aria-label="Look ${i + 1}"><i></i></button>`).join("")}</div></aside>
+  <div class="c-cue" aria-hidden="true"><span>Scroll</span><i></i></div>
+</div></section>
 
 <section class="m-sec" id="new"><div class="m-w"><div class="m-head"><h2>New arrivals<span class="m-nasi" data-nasec>${groups[0].t}</span></h2><a href="/shop?filter=new">Shop all new in ${icon("arrow")}</a></div>
 <div class="m-na"><div class="m-nas" aria-hidden="true"><i data-nasec>${groups[0].t}</i></div><div class="m-bento" data-anim="cube" data-names="${groups.map((g) => g.t).join("|")}" data-groups="${groups.map((g) => g.l.map((p) => esc(p.id)).join(",")).join("|")}">${groups[0].l.map((p, i) => mCard(p, i === 0)).join("")}</div></div></div></section>
