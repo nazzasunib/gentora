@@ -4,17 +4,17 @@
 
 :root {
   /* Warm cream storefront theme — RGB triplets so Tailwind alpha works */
-  --c-bg: 243 238 229;        /* #F3EEE5 cream page */
-  --c-surface: 235 229 218;   /* #EBE5DA */
-  --c-surface-2: 226 219 207; /* #E2DBCF */
+  --c-bg: 244 244 242;        /* #F4F4F2 soft grey page */
+  --c-surface: 234 234 230;   /* #eaeae6 */
+  --c-surface-2: 224 224 219; /* #e0e0db */
   --c-fg: 22 21 20;           /* #161514 ink */
   --c-muted: 107 101 93;      /* #6B655D */
   --c-gold: 22 21 20;         /* accent = ink */
   --c-gold-soft: 90 85 80;
-  --c-on-gold: 243 238 229;
+  --c-on-gold: 244 244 242;
   --c-hv: 64 60 56;
-  --c-hv-fg: 243 238 229;
-  --ink: #f3eee5;
+  --c-hv-fg: 244 244 242;
+  --ink: #f4f4f2;
   --gold: #161514;
 }
 
@@ -23,9 +23,9 @@
   --c-bg: 22 21 20;
   --c-surface: 33 32 30;
   --c-surface-2: 44 42 40;
-  --c-fg: 243 238 229;
+  --c-fg: 244 244 242;
   --c-muted: 170 163 152;
-  --c-gold: 243 238 229;
+  --c-gold: 244 244 242;
   --c-gold-soft: 210 203 192;
   --c-on-gold: 22 21 20;
   --c-hv: 255 255 255;
@@ -41,7 +41,7 @@ body {
   overflow-x: clip;
 }
 
-::selection { background: #161514; color: #f3eee5; }
+::selection { background: #161514; color: #f4f4f2; }
 
 @layer components {
   .container-site { @apply mx-auto w-full max-w-site px-4 sm:px-6; }

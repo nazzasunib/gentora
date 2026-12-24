@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   icons: { icon: [{ url: "/favicon.ico", sizes: "32x32" }, { url: "/icons/icon.png", type: "image/png", sizes: "512x512" }], apple: "/icons/apple-icon.png" },
 };
 
-export const viewport: Viewport = { themeColor: "#F3EEE5", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#f4f4f2", width: "device-width", initialScale: 1 };
 
 export const dynamic = "force-dynamic";
 
