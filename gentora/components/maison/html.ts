@@ -6,6 +6,7 @@
 import type { Product } from "@/lib/types";
 import { categories, getCategory, officeLook } from "@/data/products";
 import { IMG, LD, WEAR } from "@/data/images";
+import { VS } from "@/data/vestures";
 import { discountPct, formatBDT, SITE } from "@/lib/utils";
 
 const P: Record<string, string> = {
@@ -22,12 +23,13 @@ const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "
 
 /** Small version of a photo: Unsplash resizes by URL; shop photos name their small version after "#t=". */
 export const sized = (url: string, w: number) => {
+  if (url.startsWith("/products/vs/")) return w <= 700 && !url.includes("/life") ? url.replace(".webp", "-s.webp") : url;
   if (/images\.unsplash\.com/.test(url)) return url.replace(/([?&])w=\d+/, `$1w=${w}`);
   const m = url.match(/^(.*?)(?:-scaled)?(\.\w+)#t=(-\d+x\d+)$/);
   return m && w <= 700 ? m[1] + m[3] + m[2] : url;
 };
 /** Studio photos on a plain background are shown whole, never cropped. */
-export const isStudio = (url = "") => /leatherdotbd\.com\/wp-content\/uploads\//.test(url);
+export const isStudio = (url = "") => /leatherdotbd\.com\/wp-content\/uploads\/|^\/products\/vs\/(?!life)/.test(url);
 const im = (p: Product, w: number, i = 0) => esc(sized(p.images[i] ?? p.images[0] ?? "", w));
 const catName = (id: string) => getCategory(id)?.name ?? "";
 const pc = (p: Product) => (isStudio(p.images[0]) ? ' class="pc"' : "");
@@ -38,6 +40,7 @@ const was = (p: Product) => (discountPct(p.price, p.compareAt) ? ` <s>${formatBD
 /** pos: which part of the photo stays in view when the screen is narrow (keeps the bag visible). */
 const LOOKS = [
   { image: LD.messenger, pos: "60%", items: ["urban-carryall-burgundy-brown-limited-edition", "urban-carryall-dark-edition", "ld-cardholder-iconic", "oxford-light-blue-shirt"] },
+  { image: VS.navySuit, pos: "50%", items: ["vestures-top-handle-briefcase-brown", "vestures-croc-laptop-briefcase-black", "vestures-classic-laptop-briefcase-brown", "vestures-document-pouch-black"] },
   { image: LD.brief, pos: "50%", items: ["metropolitan-brief", "metropolitan-brief-black", "west-backpack", "travel-organizer-pouch-black"] },
   { image: LD.nubuck, pos: "75%", items: ["west-backpack-nubuck-2", "modo-backpack", "legacy-backpack", "west-essentials-set-black"] },
   { image: LD.miniGreen, pos: "35%", items: ["carryall-mini-forest-green", "carryall-tote-black", "half-moon-forest-green", "rosa-satchel-forest-green"] },
@@ -97,7 +100,7 @@ export function homeHtml(products: Product[]): string {
   const allBags = list.filter((p) => getCategory(p.category)?.group === "bags").length;
   const tiles = [
     ...categories.filter((c) => c.group === "bags").map((c) => ({ name: c.name, image: c.image as string, href: `/shop?category=${c.id}`, n: list.filter((p) => p.category === c.id).length })),
-    { name: "Formal Wear", image: WEAR.blueShirt as string, href: "/shop?group=apparel", n: list.filter((p) => getCategory(p.category)?.group === "apparel").length },
+    { name: "Formal Wear", image: VS.pinstripe as string, href: "/shop?group=apparel", n: list.filter((p) => getCategory(p.category)?.group === "apparel").length },
   ].filter((t) => t.n);
   const free = formatBDT(SITE.freeShippingThreshold);
   const trust = [
@@ -110,7 +113,7 @@ export function homeHtml(products: Product[]): string {
     { k: "Leather bags", t: "One good bag,", a: "every working day.", d: "Business bags, backpacks and totes in real leather, made in Dhaka by LeatherDot.", c: "Shop all bags", h: "/shop?group=bags", i: LD.business },
     { k: "Travel", t: "Pack light.", a: "Travel well.", d: "Leather duffles and organisers for short trips and long weekends.", c: "Shop travel", h: "/shop?category=travel", i: LD.travel },
     ...(maxOff ? [{ k: `Special collection · up to ${maxOff}% off`, t: "Upgrade your professional style,", a: "for less.", d: "Discover selected essentials for a sharper everyday look.", c: "Shop the offers", h: "/shop?filter=sale", i: IMG.offers }] : []),
-    { k: "Formal wear", t: "Dress sharp.", a: "Lead with confidence.", d: "Formal shirts and tailored trousers for the modern professional.", c: "Shop shirts", h: "/shop?category=shirts", i: IMG.heroAlt },
+    { k: "Formal wear", t: "Dress sharp.", a: "Lead with confidence.", d: "Formal shirts and tailored trousers for the modern professional.", c: "Shop formal wear", h: "/shop?group=apparel", i: VS.yellowTie },
   ];
 
   return `

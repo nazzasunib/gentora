@@ -1,5 +1,6 @@
 import { IMG, LD, WEAR } from "./images";
 import { leatherdot } from "./leatherdot";
+import { vestures } from "./vestures";
 import type { Category, CategoryId, Product } from "@/lib/types";
 
 /* All prices are demo prices in BDT (৳) and can be edited freely. */
@@ -443,8 +444,8 @@ const formalWear: Product[] = [
 
 ];
 
-/** Starter catalogue: the LeatherDot bags first, then formal wear and accessories. */
-export const products: Product[] = [...leatherdot, ...formalWear];
+/** Starter catalogue: Vesture’s own range, the LeatherDot bags, then formal wear and accessories. */
+export const products: Product[] = [...vestures, ...leatherdot, ...formalWear];
 
 export const CATEGORY_IDS: CategoryId[] = categories.map((c) => c.id);
 
