@@ -1,0 +1,332 @@
+From 9825a2e0906358c340e400b45a47e6ac97673475 Mon Sep 17 00:00:00 2001
+From: nazzasunib <mdnazzas@gmail.com>
+Date: Thu, 24 Dec 2026 20:36:23 +0600
+Subject: [PATCH] New cinematic zoom hero that flies into New arrivals
+
+---
+ gentora/app/maison.css              |  43 ++++++-
+ gentora/components/maison/engine.ts | 180 +++++++++++++---------------
+ gentora/components/maison/html.ts   |  24 ++--
+ 3 files changed, 136 insertions(+), 111 deletions(-)
+
+diff --git a/gentora/app/maison.css b/gentora/app/maison.css
+index 0a93c44..c4bc2cc 100644
+--- a/gentora/app/maison.css
++++ b/gentora/app/maison.css
+@@ -75,7 +75,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
+ .m-det h3{font-size:21px;line-height:1.25;font-weight:500;margin:4px 0 8px}.m-det h3 a{color:var(--mi)}.m-dp{font-size:19px;font-weight:600;margin:0 0 10px}.m-dp s{font-size:14px;font-weight:400;color:var(--mu);margin-left:4px}.m-dp em{font-style:normal;font-size:12px;background:var(--mi);color:#fff;padding:3px 7px;margin-left:4px;vertical-align:2px}
+ .m-ds{font-size:14px;line-height:1.55;color:var(--mu);margin:0 0 16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.m-more{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}.m-more img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 18%;display:block;background:var(--sf)}
+ .m-act{display:flex;align-items:center;gap:16px;font-size:14px}.m-addb{border:0;background:var(--mi);color:#fff;font:inherit;font-weight:500;padding:13px 22px;cursor:pointer}.m-act a{border-bottom:1px solid var(--mi)}
+-.m-sec.scrub .mc,.m-sec.scrub .m-head,.m-sec.scrub .m-head>*{transition:none!important;transform:none!important}.m-sec.scrub .m-head{opacity:1!important}.m-sec.scrub .mc{will-change:translate,scale,opacity;pointer-events:none}.m-run+.m-sec{padding-top:26px;position:relative;z-index:2}.m-sec.scrub{pointer-events:none}@media(max-width:760px){.m-run+.m-sec{padding-top:36px}}.m-na{position:relative}.m-nas{display:none;font-family:Taka,"Bodoni Moda",serif;font-style:italic;color:var(--mi)}
++.m-sec.scrub .mc,.m-sec.scrub .m-head,.m-sec.scrub .m-head>*{transition:none!important;transform:none!important}.m-sec.scrub .m-head{opacity:1!important}.m-sec.scrub .mc{will-change:translate,scale,opacity;pointer-events:none}.c-hero+.m-sec{padding-top:26px;position:relative;z-index:2}.m-sec.scrub{pointer-events:none}@media(max-width:760px){.c-hero+.m-sec{padding-top:36px}}.m-na{position:relative}.m-nas{display:none;font-family:Taka,"Bodoni Moda",serif;font-style:italic;color:var(--mi)}
+ .m-nas i{display:block;font-style:italic}.m-nasi{display:inline-block;margin-left:16px;font-family:Taka,"Bodoni Moda",serif;font-style:italic;font-size:.82em;color:#8b7355}
+ @media(min-width:1360px){.m-nasi{display:none}.m-nas{display:flex;align-items:center;position:absolute;right:calc(100% + 20px);top:50%;writing-mode:vertical-rl;transform:translateY(-50%) rotate(180deg);background:#fff;border-radius:16px;padding:30px 12px;font-size:36px;line-height:1.1;letter-spacing:.02em;white-space:nowrap;box-shadow:0 18px 40px -18px rgba(22,21,20,.35)}}
+ @media(min-width:1600px){.m-nas{font-size:44px;padding:34px 16px;right:calc(100% + 28px)}}
+@@ -210,3 +210,44 @@ footer .tmq{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent
+ .gal-m.studio{aspect-ratio:1/1;background:#f3f3f3}.gal-m.studio img.gm{object-fit:contain}
+ .m-cats{grid-template-columns:repeat(4,1fr);row-gap:32px}
+ @media(max-width:1023px){.m-cats{grid-template-columns:repeat(3,1fr)}}@media(max-width:760px){.m-cats{grid-template-columns:repeat(2,1fr);gap:22px 14px}}
++
++/* cinematic hero */
++.c-hero{position:relative;height:calc(100svh + 115svh)}
++.c-stage{position:sticky;top:0;height:100svh;min-height:620px;overflow:hidden}
++.c-frame{position:absolute;inset:88px 20px 20px 20px;border-radius:24px;overflow:hidden;background:#1b1815;will-change:left,top,width,height;--z:1.08;--sh:1}
++.c-sl{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.3s ease;scale:var(--z)}
++.c-sl.on{opacity:1;animation:cKen 7s ease-out both}
++@keyframes cKen{from{transform:scale(1.1)}to{transform:scale(1)}}
++.c-shade{position:absolute;inset:0;opacity:var(--sh);background:linear-gradient(90deg,rgba(14,12,10,.62),rgba(14,12,10,.12) 45%,rgba(14,12,10,0) 60%,rgba(14,12,10,.4)),linear-gradient(0deg,rgba(14,12,10,.55),rgba(14,12,10,0) 42%)}
++.c-word{position:absolute;left:0;right:0;bottom:4svh;display:flex;justify-content:center;pointer-events:none;z-index:2;font-family:Taka,"Bodoni Moda",serif;font-size:clamp(70px,15.5vw,300px);line-height:.8;color:#f6f1e9;letter-spacing:.01em}
++.c-word>span{display:block;overflow:hidden;padding:0 .01em .06em;will-change:translate,opacity}
++.c-word i{display:block;font-style:normal;transform:translateY(105%);transition:transform 1.1s cubic-bezier(.2,.8,.2,1) calc(.25s + var(--d) * 70ms)}
++.c-hero.go .c-word i{transform:none}
++.c-copy{position:absolute;left:clamp(44px,5vw,96px);top:clamp(150px,22svh,230px);max-width:480px;color:#f6f1e9;z-index:3;will-change:opacity,translate}
++.c-k{font-size:12px;letter-spacing:.22em;text-transform:uppercase;opacity:.85;margin:0 0 18px}
++.c-h{font-size:clamp(42px,4.6vw,80px);line-height:.95;margin:0;color:#fff}.c-h em{display:block;font-style:italic}
++.c-p{font-size:16px;line-height:1.6;color:rgba(246,241,233,.86);margin:22px 0 28px;max-width:400px}
++.c-cta{display:flex;align-items:center;gap:22px}.c-btn{display:inline-flex;align-items:center;gap:10px;background:#f6f1e9;color:#161514;padding:14px 24px;font-weight:500;font-size:14px;transition:gap .25s}.c-btn:hover{gap:16px}.c-btn .i{width:16px;height:16px}
++.c-ln{color:#f6f1e9;font-size:14px;border-bottom:1px solid rgba(246,241,233,.7);padding-bottom:3px}
++.c-copy>*{opacity:0;translate:0 24px;transition:opacity .9s ease,translate .9s cubic-bezier(.2,.8,.2,1)}.c-hero.go .c-copy>*{opacity:1;translate:0 0}
++.c-copy>:nth-child(2){transition-delay:.12s}.c-copy>:nth-child(3){transition-delay:.24s}.c-copy>:nth-child(4){transition-delay:.36s}
++.c-looks{position:absolute;right:clamp(44px,4vw,80px);top:clamp(150px,22svh,230px);width:330px;z-index:3;color:#f6f1e9;will-change:opacity,translate}
++.c-in{font-size:12px;letter-spacing:.2em;text-transform:uppercase;margin:0 0 12px;opacity:.85}
++.c-cards{position:relative;height:132px}
++.c-card{position:absolute;inset:0;display:grid;grid-template-columns:96px 1fr;gap:14px;padding:12px;border-radius:16px;background:rgba(246,241,233,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(246,241,233,.22);opacity:0;translate:0 14px;transition:opacity .6s,translate .6s;pointer-events:none}
++.c-card.on{opacity:1;translate:0 0;pointer-events:auto}
++.c-th img{width:96px;height:106px;object-fit:cover;object-position:50% 18%;border-radius:10px;background:#f3f3f3;display:block}.c-th img.pc{object-fit:contain}
++.c-card h3{font-size:15px;line-height:1.3;font-weight:500;margin:2px 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.c-card h3 a{color:#fff}
++.c-card p{margin:0 0 10px;font-weight:600;font-size:15px}.c-card p s{font-weight:400;opacity:.7;font-size:13px;margin-left:4px}.c-card p em{font-style:normal;font-size:11px;background:#f6f1e9;color:#161514;padding:2px 6px;margin-left:4px}
++.c-act{display:flex;align-items:center;gap:14px;font-size:13px}.c-act button{border:0;background:#f6f1e9;color:#161514;font:inherit;font-weight:500;padding:8px 14px;border-radius:999px;cursor:pointer}.c-act a{color:#f6f1e9;border-bottom:1px solid rgba(246,241,233,.6)}
++.c-dots{display:flex;gap:8px;margin-top:16px}.c-dots button{flex:1;height:22px;border:0;background:none;padding:0;cursor:pointer;display:flex;align-items:center}
++.c-dots i{display:block;width:100%;height:2px;background:rgba(246,241,233,.3);position:relative;overflow:hidden}
++.c-dots i::after{content:"";position:absolute;inset:0;background:#f6f1e9;transform:scaleX(0);transform-origin:0 50%}
++.c-dots .on i::after{animation:cBar 5.5s linear both}@keyframes cBar{to{transform:scaleX(1)}}
++.c-cue{position:absolute;left:50%;top:calc(100svh - 34px);translate:-50% -100%;z-index:3;display:none;flex-direction:column;align-items:center;gap:8px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#f6f1e9}
++.c-cue i{width:1px;height:38px;background:linear-gradient(#f6f1e9,transparent);animation:cCue 1.8s ease-in-out infinite}@keyframes cCue{0%{transform:scaleY(0);transform-origin:0 0}50%{transform:scaleY(1);transform-origin:0 0}51%{transform-origin:0 100%}100%{transform:scaleY(0);transform-origin:0 100%}}
++.c-fly{position:fixed;left:0;top:0;z-index:40;pointer-events:none;overflow:hidden;opacity:0;will-change:transform,width,height;box-shadow:0 30px 60px -30px rgba(22,21,20,.5)}.c-fly img{width:100%;height:100%;object-fit:cover;display:block}
++@media(max-width:1023px){.c-looks{width:290px}.c-copy{max-width:400px}}
++@media(max-width:860px) and (min-width:761px){.c-looks{display:none}}
++@media(max-width:760px){.c-hero{height:auto}.c-stage{position:relative;height:92svh;min-height:600px}.c-frame{inset:76px 10px 10px 10px;border-radius:18px}.c-copy{left:30px;right:30px;top:auto;bottom:clamp(120px,27vw,160px)}.c-h{font-size:clamp(38px,11vw,52px)}.c-p{font-size:14px;margin:14px 0 18px}.c-looks{display:none}.c-word{bottom:20px;font-size:14.2vw}.c-hero+.m-sec{padding-top:40px}}
++@media(prefers-reduced-motion:reduce){.c-hero{height:auto}.c-stage{position:relative}.c-sl.on{animation:none}.c-word i{transform:none}.c-copy>*{opacity:1;translate:none}}
+diff --git a/gentora/components/maison/engine.ts b/gentora/components/maison/engine.ts
+index a5b2f85..eb2c185 100644
+--- a/gentora/components/maison/engine.ts
++++ b/gentora/components/maison/engine.ts
+@@ -2,7 +2,7 @@
+ import { sized } from "./html";
+ /**
+  * Storefront animation engine, ported from the owner's store template (src/client.js, "Maison Editorial"):
+- * scroll runway hero → picture glides into New arrivals → 3D box of new arrivals → shuffled deal cards
++ * cinematic zoom hero → picture flies into New arrivals → 3D box of new arrivals → shuffled deal cards
+  * → sliding banners → curtain-reveal best sellers → scroll reveals, plus the paper-bag "Add to bag".
+  *
+  * Everything started here is stopped by the returned function, so it is safe with client-side navigation.
+@@ -22,91 +22,40 @@ export function startHome(root, hooks) {
+   const badges = () => hooks.syncWish(root);
+   const G0 = {};
+ 
+-// Design 2 runway hero: scrolling walks through the looks; the front model steps forward, the next ones wait blurred behind.
++// Cinematic hero: full-screen looks cross-fade; scrolling pulls the picture back into a window,
++// then the window flies down and becomes the first New arrivals card.
+ (function () {
+   const run = $("#mrun");
+   if (!run) return;
+-  const imgs = $$(".m-img", run), lists = $$(".m-list", run), n = imgs.length;
+-  const no = $("[data-lookno]", run), nm = $("[data-lookname]", run), hr = $("[data-lookhref]", run), cur = $("[data-mcur]", run), bar = $(".m-bar", run);
+-  const rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+-  const pad = (k) => String(k).padStart(2, "0");
+-  let p = 0, target = 0, shown = -1, auto = 0;
+-  const sticky = () => window.innerWidth > 760;
+-  // Waiting looks peek out on the left, but never reach the headline.
+-  let gap = 17;
+-  const fit = () => { const f = imgs[0]; gap = sticky() && f ? Math.max(6, Math.min(22, (f.offsetLeft / f.offsetWidth) * 100 / 2.4)) : 17; };
+-  on(window, "resize", fit); fit();
+-  function paint() {
+-    imgs.forEach((el, i) => {
+-      const d = i - p;
+-      let x, s, o, b;
+-      if (d >= 0) { x = -d * gap; s = 1 - Math.min(d, 3) * 0.13; o = Math.max(0, 1 - d * 0.32); b = Math.min(d, 3) * 3.5; }
+-      else { x = -d * 40; s = 1 - d * 0.12; o = Math.max(0, 1 + d * 1.6); b = -d * 6; }
+-      el.style.transform = "translateX(" + x.toFixed(2) + "%) scale(" + s.toFixed(3) + ")";
+-      el.style.opacity = o.toFixed(3);
+-      el.style.filter = b > 0.05 ? "blur(" + b.toFixed(1) + "px)" : "none";
+-      el.style.zIndex = String(100 - Math.round(Math.abs(d) * 10));
+-      el.style.pointerEvents = Math.abs(d) < 0.5 ? "auto" : "none";
+-    });
+-    const k = Math.max(0, Math.min(n - 1, Math.round(p)));
+-    if (k !== shown) {
+-      shown = k;
+-      lists.forEach((l, i) => l.classList.toggle("on", i === k));
+-      if (no) no.textContent = pad(k + 1);
+-      if (cur) cur.textContent = pad(k + 1);
+-      if (nm && lists[k]) nm.textContent = lists[k].dataset.name;
+-      if (hr && lists[k]) hr.href = lists[k].dataset.href;
+-    }
+-    if (bar) bar.style.setProperty("--pr", (((p + 1) / n) * 100).toFixed(1) + "%");
+-  }
+-  function fromScroll() {
+-    if (!sticky()) return;
+-    const r = run.getBoundingClientRect(), total = run.offsetHeight - run.querySelector(".m-stage").offsetHeight;
+-    target = total > 0 ? Math.min(n - 1, Math.max(0, (-r.top) / total * (n - 1) * 1.08)) : 0;
++  const stage = $(".c-stage", run), frame = $(".c-frame", run);
++  const slides = $$(".c-sl", run), cards = $$(".c-card", run), dots = $$("[data-go]", run);
++  const word = $$(".c-word > span", run), copy = $(".c-copy", run), looksEl = $(".c-looks", run), cue = $(".c-cue", run);
++  const n = slides.length, rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
++  const cl01 = (t) => Math.max(0, Math.min(1, t)), lerp = (a, b, t) => a + (b - a) * t;
++  const io3 = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2), out3 = (t) => 1 - Math.pow(1 - t, 3);
++  const wide = () => window.innerWidth > 760 && !rm;
++  run.classList.add("go");
++
++  // ---- the looks: one every 5.5 s while the hero is at rest
++  let cur = 0, timer = 0, p1 = 0;
++  function go(k) {
++    cur = (k + n) % n;
++    slides.forEach((s, i) => s.classList.toggle("on", i === cur));
++    cards.forEach((c, i) => c.classList.toggle("on", i === cur));
++    dots.forEach((d, i) => d.classList.toggle("on", i === cur));
++    if (fi && slides[cur]) fi.src = slides[cur].currentSrc || slides[cur].src;
++    restart();
+   }
+-  function loop() { const over = run.getBoundingClientRect().bottom < window.innerHeight - 40; p += (target - p) * (rm || over ? 1 : 0.12); if (Math.abs(target - p) < 0.001) p = target; paint(); raf(loop); }
+-  on(window, "scroll", fromScroll, { passive: true });
+-  on(window, "resize", fromScroll);
+-  $$("[data-mstep]", run).forEach((b) => on(b, "click", () => {
+-    const k = Math.max(0, Math.min(n - 1, Math.round(target) + +b.dataset.mstep));
+-    if (sticky()) { const total = run.offsetHeight - run.querySelector(".m-stage").offsetHeight; const y = run.getBoundingClientRect().top + window.scrollY + (k / ((n - 1) * 1.08 || 1)) * total; window.scrollTo({ top: y, behavior: "smooth" }); }
+-    else { target = k; clearInterval(auto); }
+-  }));
+-  if (!sticky() && !rm && n > 1) auto = every(() => { target = (Math.round(target) + 1) % n; }, 4200);
+-  fromScroll(); p = target; paint(); raf(loop);
+-})();
+-// Design 2: after the last look, the hero picture glides down and settles into the first New arrivals card.
+-(function () {
+-  const run = $("#mrun");
+-  if (!run || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+-  const stage = $(".m-stage", run), box = $(".m-imgs", run), last = $$(".m-img img", run).pop();
+-  if (!stage || !box || !last) return;
++  function restart() { clearInterval(timer); if (n > 1 && !rm) timer = every(() => { if (p1 < 0.02 && !document.hidden) go(cur + 1); }, 5500); }
++  dots.forEach((d) => on(d, "click", () => go(+d.dataset.go)));
++
++  // ---- the flight into New arrivals
++  const bento = $(".m-bento"), sec = bento && bento.closest("section");
+   const fly = document.createElement("div"), fi = document.createElement("img");
+-  fly.className = "m-fly"; fi.alt = ""; fi.src = last.currentSrc || last.src; fly.appendChild(fi); document.body.appendChild(fly); bin.push(() => fly.remove());
++  fly.className = "c-fly"; fi.alt = ""; fi.src = slides[0] ? slides[0].currentSrc || slides[0].src : ""; fly.appendChild(fi); document.body.appendChild(fly); bin.push(() => fly.remove());
+   const doc = (el) => { let x = 0, y = 0, e = el; while (e) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight }; };
+-  let G = null, tick = 0;
+-  const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+-  const lerp = (a, b, t) => a + (b - a) * t;
+-  function measure() {
+-    const tg = $(".m-sec .mc .mc-im img");
+-    if (!tg || window.innerWidth <= 760) { G = null; G0.flyOn = false; fly.style.opacity = "0"; if (sec) { sec.style.marginTop = ""; scrub(1); } fade(0); return; }
+-    G0.flyOn = true;
+-    // The picture leaves an empty hero behind it, so New arrivals moves up into that space.
+-    if (sec) sec.style.marginTop = -Math.round(stage.offsetHeight * 0.44) + "px";
+-    const R = doc(run), S = doc(stage), B = doc(box), T = doc(tg), H = window.innerHeight;
+-    const fr = last.parentNode.offsetWidth, w = last.offsetWidth || fr * 0.7, endTop = R.y + R.h - S.h + (B.y - S.y);
+-    const tw = T.w;
+-    G = { sx: B.x + last.parentNode.offsetLeft + (fr - w) / 2, sy: endTop, sw: w, sh: B.h, tx: T.x + (T.w - tw) / 2, ty: T.y, tw: tw, th: T.h, s0: R.y + R.h - S.h, s1: Math.max(R.y + R.h - S.h + 120, T.y - H * 0.3) };
+-    C = bento ? $$(":scope > .mc", bento).map((el) => { const d = doc(el); return { el: el, x: d.x + d.w / 2, y: d.y + d.h / 2 }; }) : [];
+-    update();
+-  }
+-  // New arrivals is drawn by the scroll itself: while the picture moves, the cards come out of it and settle in place.
+-  const bento = $(".m-bento"), sec = bento && bento.closest("section");
+-  const cl01 = (t) => Math.max(0, Math.min(1, t)), out3 = (t) => 1 - Math.pow(1 - t, 3);
+-  let C = [], done = null, dirty = false;
++  let C = [], done = null, dirty = false, tgt = null, s1 = 0, tick = 0;
+   const px = (el, o, tr) => { el.style.opacity = o; el.style.translate = tr || ""; };
+-  const side = [$(".m-copy", run), $(".m-side", run), box].filter(Boolean);
+-  const fade = (q) => side.forEach((x) => { const o = cl01(1 - q * 2.4); x.style.opacity = o >= 1 ? "" : o.toFixed(2); x.style.pointerEvents = o < 0.3 ? "none" : ""; });
+   function scrub(q, fx, fy) {
+     if (!sec) return;
+     C.forEach((o) => o.el.classList.remove("rv", "up"));
+@@ -121,40 +70,71 @@ export function startHome(root, hooks) {
+     if (dirty && q < 0.2) { dirty = false; if (G0.naReset) G0.naReset(); }
+     C.forEach((o, i) => {
+       const s = o.el.style;
+-      if (!i) { s.opacity = cl01((q - 0.8) / 0.2).toFixed(2); return; }
+-      const k = out3(cl01((q - 0.08 - (i - 1) * 0.09) / 0.55)), r = 1 - k;
++      if (!i) { s.opacity = cl01((q - 0.82) / 0.18).toFixed(2); s.translate = s.scale = s.rotate = ""; return; }
++      const k = out3(cl01((q - 0.1 - (i - 1) * 0.09) / 0.55)), r = 1 - k;
+       s.opacity = cl01(k * 1.8).toFixed(2);
+       s.translate = ((fx - o.x) * r).toFixed(1) + "px " + ((fy - o.y) * r).toFixed(1) + "px";
+-      s.scale = (0.35 + 0.65 * k).toFixed(3);
+-      s.rotate = ((i % 2 ? -9 : 9) * r).toFixed(2) + "deg";
++      s.scale = (0.3 + 0.7 * k).toFixed(3);
++      s.rotate = ((i % 2 ? -8 : 8) * r).toFixed(2) + "deg";
+     });
+-    $$(".m-head > *", sec).forEach((x, i) => { const k = out3(cl01((q - 0.1 - i * 0.08) / 0.4)); px(x, k.toFixed(2), "0 " + (30 * (1 - k)).toFixed(1) + "px"); });
++    $$(".m-head > *", sec).forEach((x, i) => { const k = out3(cl01((q - 0.15 - i * 0.08) / 0.4)); px(x, k.toFixed(2), "0 " + (30 * (1 - k)).toFixed(1) + "px"); });
+     const nl = $(".m-nas", sec); if (nl) { const k = out3(cl01((q - 0.45) / 0.45)); px(nl, k.toFixed(2), (-50 * (1 - k)).toFixed(1) + "px 0"); }
+   }
++  // the window the picture is pulled back into, in stage pixels
++  const win = (W, H) => { const w = Math.min(W * 0.36, H * 0.5), h = Math.min(H * 0.68, w * 1.42); return { l: (W - w) / 2, t: (H - h) / 2 + 24, w: w, h: h }; };
++  function measure() {
++    if (!wide()) {
++      G0.flyOn = false; fly.style.opacity = "0"; ["inset", "left", "top", "width", "height", "borderRadius"].forEach((k) => (frame.style[k] = "")); tgt = null;
++      if (sec) { sec.style.marginTop = ""; scrub(1); }
++      [copy, looksEl, cue].forEach((x) => x && (x.style.opacity = x.style.translate = ""));
++      word.forEach((w) => (w.style.translate = w.style.opacity = ""));
++      return;
++    }
++    G0.flyOn = true;
++    if (sec) sec.style.marginTop = -Math.round(stage.offsetHeight * 0.3) + "px";
++    tgt = $(".m-sec .mc .mc-im");
++    C = bento ? $$(":scope > .mc", bento).map((el) => { const d = doc(el); return { el: el, x: d.x + d.w / 2, y: d.y + d.h / 2 }; }) : [];
++    const R = doc(run), s0 = R.y + R.h - stage.offsetHeight;
++    s1 = tgt ? Math.max(s0 + 240, doc(tgt).y - (window.innerHeight - tgt.offsetHeight) / 2 + 40) : s0 + 1;
++    update();
++  }
+   function update() {
+     tick = 0;
+-    if (!G) return;
+-    const q = Math.max(0, Math.min(1, (window.scrollY - G.s0) / (G.s1 - G.s0))), e = Math.sin(q * Math.PI / 2);
+-    last.style.visibility = q > 0.001 ? "hidden" : "";
+-    const back = last.parentNode.querySelector(".m-fr"); if (back) back.style.opacity = String(Math.max(0, 1 - q * 2.6).toFixed(2));
+-    fade(q);
++    if (!tgt) return;
++    const W = stage.offsetWidth, H = stage.offsetHeight, R = doc(run), total = run.offsetHeight - H, y = window.scrollY;
++    p1 = cl01((y - R.y) / (total || 1));
++    const e = io3(p1), w = win(W, H);
++    // phase 1: pull back
++    const t0 = 88, side0 = 20, b0 = 20;
++    const t = lerp(t0, w.t, e), l = lerp(side0, w.l, e), r = lerp(side0, W - w.l - w.w, e), b = lerp(b0, H - w.t - w.h, e), rad = lerp(24, 18, e);
++    Object.assign(frame.style, { inset: "auto", left: l.toFixed(1) + "px", top: t.toFixed(1) + "px", width: (W - l - r).toFixed(1) + "px", height: (H - t - b).toFixed(1) + "px", borderRadius: rad.toFixed(1) + "px" });
++    frame.style.setProperty("--z", (1.08 - 0.08 * e).toFixed(3));
++    frame.style.setProperty("--sh", (1 - e).toFixed(3));
++    const fo = cl01(1 - p1 * 2.6);
++    [copy, looksEl].forEach((x, i) => { if (!x) return; x.style.opacity = fo >= 1 ? "" : fo.toFixed(2); x.style.translate = (i ? 1 : -1) * (60 * (1 - fo)) + "px 0"; x.style.pointerEvents = fo < 0.3 ? "none" : ""; });
++    if (cue) cue.style.opacity = cl01(1 - p1 * 6).toFixed(2);
++    const mid = (word.length - 1) / 2;
++    word.forEach((s, i) => { const k = out3(cl01(p1 * 1.6)); s.style.translate = ((i - mid) * k * 7).toFixed(2) + "vw " + (-k * 14).toFixed(1) + "vh"; s.style.opacity = cl01(1 - k * 1.25).toFixed(2); });
++    // phase 2: fly into the first card
++    const s0 = R.y + total, q = cl01((y - s0) / (s1 - s0));
+     G0.flyBusy = q > 0.001 && q < 0.999;
+     if (q >= 0.999) G0.flyLanded = true;
+-    if (q <= 0.001) { fly.style.transition = "none"; fly.style.opacity = "0"; scrub(0, G.sx + G.sw / 2, G.sy + G.sh / 2); return; }
+-    const z = ease(Math.min(1, q / 0.6)), x = lerp(G.sx, G.tx, e), y = lerp(G.sy, G.ty, e), w = lerp(G.sw, G.tw, z), h = lerp(G.sh, G.th, z), f = 0;
+-    scrub(q, x + w / 2, y + h / 2);
+-    fly.style.width = w.toFixed(1) + "px"; fly.style.height = h.toFixed(1) + "px";
+-    fly.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+-    if (q >= 0.999) { fly.style.transition = "opacity .22s ease"; fly.style.opacity = "0"; } else { fly.style.transition = "none"; fly.style.opacity = "1"; }
+-    fi.style.objectPosition = "50% " + lerp(20, 50, e).toFixed(0) + "%";
+-    const m = "linear-gradient(90deg,transparent," + "#000 " + f.toFixed(1) + "%,#000 " + (100 - f).toFixed(1) + "%,transparent)," + "linear-gradient(#000,#000)";
+-    fi.style.webkitMaskImage = m; fi.style.maskImage = m; fi.style.webkitMaskComposite = "source-in"; fi.style.maskComposite = "intersect";
++    if (q <= 0.001) { frame.style.visibility = ""; fly.style.opacity = "0"; const st = stage.getBoundingClientRect(); scrub(0, st.left + w.l + w.w / 2 + window.scrollX, st.top + w.t + w.h / 2 + y); return; }
++    frame.style.visibility = "hidden";
++    const st = stage.getBoundingClientRect(), T = tgt.getBoundingClientRect(), k = io3(q);
++    const x0 = st.left + w.l, y0 = st.top + w.t;
++    const fx = lerp(x0, T.left, k), fy = lerp(y0, T.top, k), fw = lerp(w.w, T.width, k), fh = lerp(w.h, T.height, k);
++    fly.style.width = fw.toFixed(1) + "px"; fly.style.height = fh.toFixed(1) + "px";
++    fly.style.transform = "translate(" + fx.toFixed(1) + "px," + fy.toFixed(1) + "px)";
++    fly.style.borderRadius = lerp(18, 4, k).toFixed(1) + "px";
++    fly.style.opacity = cl01((1 - q) / 0.14).toFixed(2);
++    fi.style.objectPosition = "50% " + lerp(28, 18, k).toFixed(0) + "%";
++    scrub(q, fx + fw / 2 + window.scrollX, fy + fh / 2 + y);
+   }
+   on(window, "scroll", () => { if (!tick) tick = raf(update); }, { passive: true });
+   on(window, "resize", measure);
+   on(window, "load", measure); later(measure, 60); later(measure, 900); later(measure, 2500);
+-  on(last, "load", measure);
+-  measure();
++  restart(); measure();
+ })();
+ // Design 2: product cards flip to show other products — one by one, then all together, again and again.
+ (function () {
+diff --git a/gentora/components/maison/html.ts b/gentora/components/maison/html.ts
+index 08cc1d9..4c32251 100644
+--- a/gentora/components/maison/html.ts
++++ b/gentora/components/maison/html.ts
+@@ -117,16 +117,20 @@ export function homeHtml(products: Product[]): string {
+   ];
+ 
+   return `
+-<section class="m-run" id="mrun" style="--n:${looks.length}"><div class="m-stage"><div class="m-wrap m-w">
+-  <div class="m-copy"><p class="m-k">Leather bags by LeatherDot</p>
+-    <h1 class="m-h">Carry the day <em>with confidence.</em></h1>
+-    <p class="m-p">Business bags, backpacks, handbags and travel pieces in real leather, with the formal wear to match. Cash on Delivery nationwide.</p></div>
+-  <div class="m-imgs">${looks.map((L, i) => `<a class="m-img" data-i="${i}" href="${href(L.items[0])}" aria-label="${esc(L.items[0].name)}"><span class="m-fr"><span class="m-bk" style="background-image:url('${esc(sized(L.image, 200))}')"></span></span><img src="${esc(sized(L.image, 1200))}" alt="" style="object-position:${L.pos} 50%" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></a>`).join("")}</div>
+-  <aside class="m-side"><p class="m-in">In this look</p><div class="m-lists">${looks.map((L, i) => {
+-    const p = L.items[0], off = discountPct(p.price, p.compareAt), more = L.items.slice(1, 4);
+-    return `<div class="m-list m-det${i ? "" : " on"}" data-i="${i}"><h3><a href="${href(p)}">${esc(p.name)}</a></h3><p class="m-dp">${formatBDT(p.price)}${was(p)}${off ? ` <em>-${off}%</em>` : ""}</p>${p.short ? `<p class="m-ds">${esc(p.short)}</p>` : ""}${more.length ? `<div class="m-more">${more.map((x) => `<a href="${href(x)}" title="${esc(x.name)}" aria-label="${esc(x.name)}"><img src="${im(x, 240)}" alt=""${i ? ' loading="lazy"' : ""}></a>`).join("")}</div>` : ""}<div class="m-act">${out(p) ? "" : `<button type="button" class="m-addb" data-add="${esc(p.id)}">Add to bag</button>`}<a href="${href(p)}">View details</a><button type="button" class="wish" data-wish="${esc(p.id)}" aria-label="Save ${esc(p.name)}">${icon("heart")}</button></div></div>`;
+-  }).join("")}</div></aside>
+-</div></div></section>
++<section class="c-hero" id="mrun" style="--n:${looks.length}"><div class="c-stage">
++  <div class="c-frame">${looks.map((L, i) => `<img class="c-sl${i ? "" : " on"}" data-i="${i}" src="${esc(sized(L.image, 1600))}" alt="" style="object-position:${L.pos} 28%" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join("")}<span class="c-shade"></span></div>
++  <div class="c-word" aria-hidden="true">${[..."VESTURE’S"].map((c, i) => `<span style="--d:${i}"><i>${c}</i></span>`).join("")}</div>
++  <div class="c-copy"><p class="c-k">Leather bags &amp; formal wear · Dhaka</p>
++    <h1 class="c-h">Carry the day <em>with confidence.</em></h1>
++    <p class="c-p">Business bags, backpacks, handbags and travel pieces in real leather, with the formal wear to match. Cash on Delivery nationwide.</p>
++    <div class="c-cta"><a class="c-btn" href="/shop?group=bags">Shop bags ${icon("arrow")}</a><a class="c-ln" href="/shop?group=apparel">Formal wear</a></div></div>
++  <aside class="c-looks"><p class="c-in">In this look</p><div class="c-cards">${looks.map((L, i) => {
++    const p = L.items[0], off = discountPct(p.price, p.compareAt);
++    return `<div class="c-card${i ? "" : " on"}" data-i="${i}"><a class="c-th" href="${href(p)}" tabindex="-1" aria-hidden="true"><img${pc(p)} src="${im(p, 240)}" alt=""${i ? ' loading="lazy"' : ""}></a><div><h3><a href="${href(p)}">${esc(p.name)}</a></h3><p>${formatBDT(p.price)}${was(p)}${off ? ` <em>-${off}%</em>` : ""}</p><div class="c-act">${out(p) ? "" : `<button type="button" data-add="${esc(p.id)}">Add to bag</button>`}<a href="${href(p)}">View</a></div></div></div>`;
++  }).join("")}</div>
++  <div class="c-dots">${looks.map((_, i) => `<button type="button" data-go="${i}" class="${i ? "" : "on"}" aria-label="Look ${i + 1}"><i></i></button>`).join("")}</div></aside>
++  <div class="c-cue" aria-hidden="true"><span>Scroll</span><i></i></div>
++</div></section>
+ 
+ <section class="m-sec" id="new"><div class="m-w"><div class="m-head"><h2>New arrivals<span class="m-nasi" data-nasec>${groups[0].t}</span></h2><a href="/shop?filter=new">Shop all new in ${icon("arrow")}</a></div>
+ <div class="m-na"><div class="m-nas" aria-hidden="true"><i data-nasec>${groups[0].t}</i></div><div class="m-bento" data-anim="cube" data-names="${groups.map((g) => g.t).join("|")}" data-groups="${groups.map((g) => g.l.map((p) => esc(p.id)).join(",")).join("|")}">${groups[0].l.map((p, i) => mCard(p, i === 0)).join("")}</div></div></div></section>
+-- 
+2.43.0
+
