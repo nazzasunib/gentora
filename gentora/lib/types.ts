@@ -26,6 +26,8 @@ export interface Product {
   rating: number;
   stock?: number;
   active?: boolean;
+  /** Buying price (৳). Admin only: never sent to the storefront. */
+  cost?: number;
 }
 
 export interface Category {
@@ -55,6 +57,8 @@ export interface OrderLine {
   size?: string;
   color?: string;
   image?: string;
+  /** Buying price per unit when the order was placed (admin only). */
+  cost?: number;
 }
 
 export interface Order {

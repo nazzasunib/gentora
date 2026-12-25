@@ -2,7 +2,7 @@
 import { sized } from "./html";
 /**
  * Storefront animation engine, ported from the owner's store template (src/client.js, "Maison Editorial"):
- * cinematic zoom hero → picture flies into New arrivals → 3D box of new arrivals → shuffled deal cards
+ * hero (one of four designs, chosen in the admin) → hands over to New arrivals → 3D box of new arrivals → shuffled deal cards
  * → sliding banners → curtain-reveal best sellers → scroll reveals, plus the paper-bag "Add to bag".
  *
  * Everything started here is stopped by the returned function, so it is safe with client-side navigation.
@@ -22,40 +22,338 @@ export function startHome(root, hooks) {
   const badges = () => hooks.syncWish(root);
   const G0 = {};
 
-// Cinematic hero: full-screen looks cross-fade; scrolling pulls the picture back into a window,
+// ---- shared by the heroes: page offsets, and New arrivals cards that come out of the hero picture
+const docBox = (el) => { let x = 0, y = 0, e = el; while (e) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight }; };
+const cl01 = (t) => Math.max(0, Math.min(1, t)), lerp = (a, b, t) => a + (b - a) * t;
+const io3 = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2), out3 = (t) => 1 - Math.pow(1 - t, 3);
+const RM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const NA = (function () {
+  const bento = $(".m-bento"), sec = bento && bento.closest("section");
+  let C = [], done = null, dirty = false;
+  const px = (el, o, tr) => { el.style.opacity = o; el.style.translate = tr || ""; };
+  return {
+    bento: bento, sec: sec,
+    pull(h) { if (sec) sec.style.marginTop = h ? -Math.round(h) + "px" : ""; },
+    measure() { C = bento ? $$(":scope > .mc", bento).map((el) => { const d = docBox(el); return { el: el, x: d.x + d.w / 2, y: d.y + d.h / 2 }; }) : []; },
+    /** q 0→1: the cards travel out of the point (fx, fy) (page coordinates) and settle in place. */
+    scrub(q, fx, fy, firstToo) {
+      if (!sec) return;
+      C.forEach((o) => o.el.classList.remove("rv", "up"));
+      if (q >= 0.999) {
+        if (done === true) return;
+        done = true; dirty = true; sec.classList.remove("scrub");
+        C.forEach((o) => { o.el.style.opacity = o.el.style.translate = o.el.style.scale = o.el.style.rotate = ""; });
+        $$(".m-head > *,.m-nas", sec).forEach((x) => px(x, ""));
+        return;
+      }
+      done = false; sec.classList.add("scrub");
+      if (dirty && q < 0.2) { dirty = false; if (G0.naReset) G0.naReset(); }
+      C.forEach((o, i) => {
+        const s = o.el.style;
+        if (!i && !firstToo) { s.opacity = cl01((q - 0.82) / 0.18).toFixed(2); s.translate = s.scale = s.rotate = ""; return; }
+        const j = firstToo ? i : i - 1, k = out3(cl01((q - 0.1 - j * 0.08) / 0.55)), r = 1 - k;
+        s.opacity = cl01(k * 1.8).toFixed(2);
+        s.translate = ((fx - o.x) * r).toFixed(1) + "px " + ((fy - o.y) * r).toFixed(1) + "px";
+        s.scale = (0.3 + 0.7 * k).toFixed(3);
+        s.rotate = ((i % 2 ? -8 : 8) * r).toFixed(2) + "deg";
+      });
+      $$(".m-head > *", sec).forEach((x, i) => { const k = out3(cl01((q - 0.15 - i * 0.08) / 0.4)); px(x, k.toFixed(2), "0 " + (30 * (1 - k)).toFixed(1) + "px"); });
+      const nl = $(".m-nas", sec); if (nl) { const k = out3(cl01((q - 0.45) / 0.45)); px(nl, k.toFixed(2), (-50 * (1 - k)).toFixed(1) + "px 0"); }
+    },
+    off() { G0.flyOn = false; this.pull(0); this.scrub(1); },
+  };
+})();
+/** A fixed picture that travels between two on-screen boxes (used to drop a hero photo into the first card). */
+function makeFly(src) {
+  const fly = document.createElement("div"), fi = document.createElement("img");
+  fly.className = "c-fly"; fi.alt = ""; fi.src = src || ""; fly.appendChild(fi); document.body.appendChild(fly); bin.push(() => fly.remove());
+  return {
+    img: fi,
+    hide() { fly.style.opacity = "0"; },
+    /** a, b: viewport boxes {left, top, width, height}; k 0→1 along the way; q drives the fade at the end. */
+    step(a, b, k, q, r0) {
+      const x = lerp(a.left, b.left, k), y = lerp(a.top, b.top, k), w = lerp(a.width, b.width, k), h = lerp(a.height, b.height, k);
+      fly.style.width = w.toFixed(1) + "px"; fly.style.height = h.toFixed(1) + "px";
+      fly.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+      fly.style.borderRadius = lerp(r0, 4, k).toFixed(1) + "px";
+      fly.style.opacity = cl01((1 - q) / 0.14).toFixed(2);
+      fi.style.objectPosition = "50% " + lerp(28, 18, k).toFixed(0) + "%";
+      return { x: x + w / 2 + window.scrollX, y: y + h / 2 + window.scrollY };
+    },
+  };
+}
+/** Slideshow of the looks while the hero is at rest. */
+function looksShow(n, show, idle) {
+  let cur = 0, t = 0;
+  const go = (k) => { cur = (k + n) % n; show(cur); restart(); };
+  const restart = () => { clearInterval(t); if (n > 1 && !RM) t = every(() => { if (idle() && !document.hidden) go(cur + 1); }, 5500); };
+  restart();
+  return { go: go, cur: () => cur };
+}
+const heroKind = (($("#mrun") || {}).dataset || {}).hero;
+
+// Hero "zoom": full-screen looks cross-fade; scrolling pulls the picture back into a window,
 // then the window flies down and becomes the first New arrivals card.
 (function () {
   const run = $("#mrun");
-  if (!run) return;
+  if (!run || heroKind !== "zoom") return;
   const stage = $(".c-stage", run), frame = $(".c-frame", run);
   const slides = $$(".c-sl", run), cards = $$(".c-card", run), dots = $$("[data-go]", run);
-  const word = $$(".c-word > span", run), copy = $(".c-copy", run), looksEl = $(".c-looks", run), cue = $(".c-cue", run);
-  const n = slides.length, rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cl01 = (t) => Math.max(0, Math.min(1, t)), lerp = (a, b, t) => a + (b - a) * t;
-  const io3 = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2), out3 = (t) => 1 - Math.pow(1 - t, 3);
-  const wide = () => window.innerWidth > 760 && !rm;
+  const word = $$(".c-word > span", run), copy = $(".c-copy", run), looksEl = $(".c-looks", run);
+  const wide = () => window.innerWidth > 760 && !RM;
   run.classList.add("go");
-
-  // ---- the looks: one every 5.5 s while the hero is at rest
-  let cur = 0, timer = 0, p1 = 0;
-  function go(k) {
-    cur = (k + n) % n;
-    slides.forEach((s, i) => s.classList.toggle("on", i === cur));
-    cards.forEach((c, i) => c.classList.toggle("on", i === cur));
-    dots.forEach((d, i) => d.classList.toggle("on", i === cur));
-    if (fi && slides[cur]) fi.src = slides[cur].currentSrc || slides[cur].src;
-    restart();
+  let p1 = 0;
+  const fly = makeFly(slides[0] && (slides[0].currentSrc || slides[0].src));
+  const show = looksShow(slides.length, (k) => {
+    slides.forEach((s, i) => s.classList.toggle("on", i === k));
+    cards.forEach((c, i) => c.classList.toggle("on", i === k));
+    dots.forEach((d, i) => d.classList.toggle("on", i === k));
+    if (slides[k]) fly.img.src = slides[k].currentSrc || slides[k].src;
+  }, () => p1 < 0.02);
+  dots.forEach((d) => on(d, "click", () => show.go(+d.dataset.go)));
+  let tgt = null, s1 = 0, tick = 0;
+  const win = (W, H) => { const w = Math.min(W * 0.36, H * 0.5), h = Math.min(H * 0.68, w * 1.42); return { l: (W - w) / 2, t: (H - h) / 2 + 24, w: w, h: h }; };
+  function measure() {
+    if (!wide()) {
+      NA.off(); fly.hide(); tgt = null;
+      ["inset", "left", "top", "width", "height", "borderRadius"].forEach((k) => (frame.style[k] = ""));
+      [copy, looksEl].forEach((x) => x && (x.style.opacity = x.style.translate = ""));
+      word.forEach((w) => (w.style.translate = w.style.opacity = ""));
+      return;
+    }
+    G0.flyOn = true;
+    NA.pull(stage.offsetHeight * 0.3);
+    tgt = $(".m-sec .mc .mc-im");
+    NA.measure();
+    const R = docBox(run), s0 = R.y + R.h - stage.offsetHeight;
+    s1 = tgt ? Math.max(s0 + 240, docBox(tgt).y - (window.innerHeight - tgt.offsetHeight) / 2 + 40) : s0 + 1;
+    update();
   }
-  function restart() { clearInterval(timer); if (n > 1 && !rm) timer = every(() => { if (p1 < 0.02 && !document.hidden) go(cur + 1); }, 5500); }
-  dots.forEach((d) => on(d, "click", () => go(+d.dataset.go)));
+  function update() {
+    tick = 0;
+    if (!tgt) return;
+    const W = stage.offsetWidth, H = stage.offsetHeight, R = docBox(run), total = run.offsetHeight - H, y = window.scrollY;
+    p1 = cl01((y - R.y) / (total || 1));
+    const e = io3(p1), w = win(W, H);
+    const t = lerp(88, w.t, e), l = lerp(20, w.l, e), r = lerp(20, W - w.l - w.w, e), b = lerp(20, H - w.t - w.h, e), rad = lerp(24, 18, e);
+    Object.assign(frame.style, { inset: "auto", left: l.toFixed(1) + "px", top: t.toFixed(1) + "px", width: (W - l - r).toFixed(1) + "px", height: (H - t - b).toFixed(1) + "px", borderRadius: rad.toFixed(1) + "px" });
+    frame.style.setProperty("--z", (1.08 - 0.08 * e).toFixed(3));
+    frame.style.setProperty("--sh", (1 - e).toFixed(3));
+    const fo = cl01(1 - p1 * 2.6);
+    [copy, looksEl].forEach((x, i) => { if (!x) return; x.style.opacity = fo >= 1 ? "" : fo.toFixed(2); x.style.translate = (i ? 1 : -1) * (60 * (1 - fo)) + "px 0"; x.style.pointerEvents = fo < 0.3 ? "none" : ""; });
+    const mid = (word.length - 1) / 2;
+    word.forEach((s, i) => { const k = out3(cl01(p1 * 1.6)); s.style.translate = ((i - mid) * k * 7).toFixed(2) + "vw " + (-k * 14).toFixed(1) + "vh"; s.style.opacity = cl01(1 - k * 1.25).toFixed(2); });
+    const s0 = R.y + total, q = cl01((y - s0) / (s1 - s0)), st = stage.getBoundingClientRect();
+    G0.flyBusy = q > 0.001 && q < 0.999;
+    if (q >= 0.999) G0.flyLanded = true;
+    const from = { left: st.left + w.l, top: st.top + w.t, width: w.w, height: w.h };
+    if (q <= 0.001) { frame.style.visibility = ""; fly.hide(); NA.scrub(0, from.left + w.w / 2 + window.scrollX, from.top + w.h / 2 + y); return; }
+    frame.style.visibility = "hidden";
+    const c = fly.step(from, tgt.getBoundingClientRect(), io3(q), q, 18);
+    NA.scrub(q, c.x, c.y);
+  }
+  on(window, "scroll", () => { if (!tick) tick = raf(update); }, { passive: true });
+  on(window, "resize", measure);
+  on(window, "load", measure); later(measure, 60); later(measure, 900); later(measure, 2500);
+  measure();
+})();
 
-  // ---- the flight into New arrivals
-  const bento = $(".m-bento"), sec = bento && bento.closest("section");
+// Hero "film": the looks slide sideways like a film reel; the one in focus is larger and sharp.
+// At the end the last look drops into the first New arrivals card.
+(function () {
+  const run = $("#mrun");
+  if (!run || heroKind !== "film") return;
+  const stage = $(".f-stage", run), track = $(".f-track", run), cards = $$(".f-card", run), no = $("[data-fno]", run), copy = $(".f-copy", run);
+  const n = cards.length, wide = () => window.innerWidth > 760 && !RM;
+  const last = cards[n - 1], lastImg = last && last.querySelector("img");
+  const fly = makeFly(lastImg && (lastImg.currentSrc || lastImg.src));
+  let tgt = null, span = 0, focusX = 0, s1 = 0, tick = 0, shown = -1;
+  function measure() {
+    if (!wide() || !n) {
+      NA.off(); fly.hide(); tgt = null; track.style.transform = "";
+      cards.forEach((c) => { c.style.transform = c.style.filter = c.style.opacity = c.style.visibility = ""; });
+      return;
+    }
+    G0.flyOn = true;
+    NA.pull(stage.offsetHeight * 0.32);
+    tgt = $(".m-sec .mc .mc-im");
+    NA.measure();
+    track.style.transform = "";
+    const fl = cards[0].offsetLeft, ll = last.offsetLeft, cw = last.offsetWidth;
+    focusX = fl + cw / 2;                // the first card starts in focus
+    span = ll - fl;                      // the track moves until the last card is where the first was
+    const R = docBox(run), s0 = R.y + R.h - stage.offsetHeight;
+    s1 = tgt ? Math.max(s0 + 240, docBox(tgt).y - (window.innerHeight - tgt.offsetHeight) / 2 + 40) : s0 + 1;
+    update();
+  }
+  function update() {
+    tick = 0;
+    if (!tgt) return;
+    const H = stage.offsetHeight, R = docBox(run), total = run.offsetHeight - H, y = window.scrollY;
+    const p = cl01((y - R.y) / (total || 1)), e = io3(Math.min(1, p / 0.86));
+    const shift = -span * e;
+    track.style.transform = "translateX(" + shift.toFixed(1) + "px)";
+    const cw = last.offsetWidth;
+    cards.forEach((c, i) => {
+      const d = (c.offsetLeft + cw / 2 + shift - focusX) / (cw + 28);   // distance from focus in cards
+      const a = Math.min(1, Math.abs(d));
+      c.style.transform = "translateY(" + (a * 5).toFixed(1) + "%) scale(" + (1 - a * 0.16).toFixed(3) + ") rotate(" + (d * 2.2).toFixed(2) + "deg)";
+      c.style.filter = a > 0.02 ? "saturate(" + (1 - a * 0.6).toFixed(2) + ") brightness(" + (1 - a * 0.12).toFixed(2) + ")" : "";
+    });
+    const k = Math.max(0, Math.min(n - 1, Math.round(e * (n - 1))));
+    if (k !== shown) { shown = k; if (no) no.textContent = String(k + 1).padStart(2, "0"); }
+    const fo = cl01(1 - Math.max(0, p - 0.82) * 6);
+    [copy, no && no.parentNode].forEach((x) => x && (x.style.opacity = fo >= 1 ? "" : fo.toFixed(2)));
+    // hand over: the last card drops into New arrivals
+    const s0 = R.y + total, q = cl01((y - s0) / (s1 - s0));
+    G0.flyBusy = q > 0.001 && q < 0.999;
+    if (q >= 0.999) G0.flyLanded = true;
+    const others = cl01(1 - q * 3);
+    cards.forEach((c, i) => { if (i < n - 1) c.style.opacity = others >= 1 ? "" : others.toFixed(2); });
+    const from = last.getBoundingClientRect();
+    if (q <= 0.001) { last.style.visibility = ""; fly.hide(); NA.scrub(0, from.left + from.width / 2 + window.scrollX, from.top + from.height / 2 + y); return; }
+    last.style.visibility = "hidden";
+    const c = fly.step(from, tgt.getBoundingClientRect(), io3(q), q, 20);
+    NA.scrub(q, c.x, c.y);
+  }
+  on(window, "scroll", () => { if (!tick) tick = raf(update); }, { passive: true });
+  on(window, "resize", measure);
+  on(window, "load", measure); later(measure, 60); later(measure, 900); later(measure, 2500);
+  measure();
+})();
+
+// Hero "curtain": the photo splits down the middle and opens like a curtain; New arrivals rises up behind it.
+(function () {
+  const run = $("#mrun");
+  if (!run || heroKind !== "curtain") return;
+  const stage = $(".s-stage", run), L = $(".s-half.l", run), Rh = $(".s-half.r", run), copy = $(".s-copy", run), thumbs = $(".s-looks", run), dots = $$("[data-go]", run);
+  const imgs = (h) => $$("img", h);
+  const wide = () => window.innerWidth > 760 && !RM;
+  let p = 0, tick = 0, active = false;
+  const show = looksShow(imgs(L).length, (k) => {
+    [L, Rh].forEach((h) => imgs(h).forEach((im, i) => im.classList.toggle("on", i === k)));
+    dots.forEach((d, i) => d.classList.toggle("on", i === k));
+  }, () => p < 0.02);
+  dots.forEach((d) => on(d, "click", () => show.go(+d.dataset.go)));
+  function measure() {
+    active = wide();
+    if (!active) { NA.off(); [L, Rh, copy, thumbs].forEach((x) => x && (x.style.transform = x.style.opacity = x.style.scale = x.style.pointerEvents = "")); return; }
+    G0.flyOn = true;
+    NA.pull(run.offsetHeight - stage.offsetHeight);   // New arrivals starts right under the photo and rises behind it
+    NA.measure();
+    update();
+  }
+  function update() {
+    tick = 0;
+    if (!active) return;
+    const R = docBox(run), total = run.offsetHeight - stage.offsetHeight, y = window.scrollY;
+    p = cl01((y - R.y) / (total || 1));
+    const e = io3(cl01(p / 0.9)), W = stage.offsetWidth;
+    L.style.transform = "translateX(" + (-e * W * 0.62).toFixed(1) + "px) rotateY(" + (e * 24).toFixed(2) + "deg)";
+    Rh.style.transform = "translateX(" + (e * W * 0.62).toFixed(1) + "px) rotateY(" + (-e * 24).toFixed(2) + "deg)";
+    const ho = cl01((1 - e) / 0.2);
+    [L, Rh].forEach((h) => (h.style.opacity = ho >= 1 ? "" : ho.toFixed(2)));
+    [L, Rh].forEach((h) => h.style.setProperty("--edge", cl01(e * 4).toFixed(2)));
+    if (copy) { const k = cl01(p * 3.2); copy.style.opacity = (1 - k).toFixed(2); copy.style.scale = (1 + k * 0.25).toFixed(3); copy.style.pointerEvents = k > 0.6 ? "none" : ""; }
+    if (thumbs) thumbs.style.opacity = cl01(1 - p * 5).toFixed(2);
+    [L, Rh].forEach((h) => (h.style.pointerEvents = e > 0.5 ? "none" : ""));
+    G0.flyBusy = p > 0.001 && p < 0.999;
+    if (p >= 0.999) G0.flyLanded = true;
+    const q = cl01((p - 0.18) / 0.82);
+    NA.scrub(q, W / 2 + window.scrollX, stage.getBoundingClientRect().top + stage.offsetHeight / 2 + y, true);
+  }
+  on(window, "scroll", () => { if (!tick) tick = raf(update); }, { passive: true });
+  on(window, "resize", measure);
+  on(window, "load", measure); later(measure, 60); later(measure, 900); later(measure, 2500);
+  measure();
+})();
+
+// Hero "runway" (the first design): scrolling walks through the looks, then the picture glides into New arrivals.
+// Design 2 runway hero: scrolling walks through the looks; the front model steps forward, the next ones wait blurred behind.
+(function () {
+  const run = $("#mrun");
+  if (!run || heroKind !== "runway") return;
+  const imgs = $$(".m-img", run), lists = $$(".m-list", run), n = imgs.length;
+  const no = $("[data-lookno]", run), nm = $("[data-lookname]", run), hr = $("[data-lookhref]", run), cur = $("[data-mcur]", run), bar = $(".m-bar", run);
+  const rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pad = (k) => String(k).padStart(2, "0");
+  let p = 0, target = 0, shown = -1, auto = 0;
+  const sticky = () => window.innerWidth > 760;
+  // Waiting looks peek out on the left, but never reach the headline.
+  let gap = 17;
+  const fit = () => { const f = imgs[0]; gap = sticky() && f ? Math.max(6, Math.min(22, (f.offsetLeft / f.offsetWidth) * 100 / 2.4)) : 17; };
+  on(window, "resize", fit); fit();
+  function paint() {
+    imgs.forEach((el, i) => {
+      const d = i - p;
+      let x, s, o, b;
+      if (d >= 0) { x = -d * gap; s = 1 - Math.min(d, 3) * 0.13; o = Math.max(0, 1 - d * 0.32); b = Math.min(d, 3) * 3.5; }
+      else { x = -d * 40; s = 1 - d * 0.12; o = Math.max(0, 1 + d * 1.6); b = -d * 6; }
+      el.style.transform = "translateX(" + x.toFixed(2) + "%) scale(" + s.toFixed(3) + ")";
+      el.style.opacity = o.toFixed(3);
+      el.style.filter = b > 0.05 ? "blur(" + b.toFixed(1) + "px)" : "none";
+      el.style.zIndex = String(100 - Math.round(Math.abs(d) * 10));
+      el.style.pointerEvents = Math.abs(d) < 0.5 ? "auto" : "none";
+    });
+    const k = Math.max(0, Math.min(n - 1, Math.round(p)));
+    if (k !== shown) {
+      shown = k;
+      lists.forEach((l, i) => l.classList.toggle("on", i === k));
+      if (no) no.textContent = pad(k + 1);
+      if (cur) cur.textContent = pad(k + 1);
+      if (nm && lists[k]) nm.textContent = lists[k].dataset.name;
+      if (hr && lists[k]) hr.href = lists[k].dataset.href;
+    }
+    if (bar) bar.style.setProperty("--pr", (((p + 1) / n) * 100).toFixed(1) + "%");
+  }
+  function fromScroll() {
+    if (!sticky()) return;
+    const r = run.getBoundingClientRect(), total = run.offsetHeight - run.querySelector(".m-stage").offsetHeight;
+    target = total > 0 ? Math.min(n - 1, Math.max(0, (-r.top) / total * (n - 1) * 1.08)) : 0;
+  }
+  function loop() { const over = run.getBoundingClientRect().bottom < window.innerHeight - 40; p += (target - p) * (rm || over ? 1 : 0.12); if (Math.abs(target - p) < 0.001) p = target; paint(); raf(loop); }
+  on(window, "scroll", fromScroll, { passive: true });
+  on(window, "resize", fromScroll);
+  $$("[data-mstep]", run).forEach((b) => on(b, "click", () => {
+    const k = Math.max(0, Math.min(n - 1, Math.round(target) + +b.dataset.mstep));
+    if (sticky()) { const total = run.offsetHeight - run.querySelector(".m-stage").offsetHeight; const y = run.getBoundingClientRect().top + window.scrollY + (k / ((n - 1) * 1.08 || 1)) * total; window.scrollTo({ top: y, behavior: "smooth" }); }
+    else { target = k; clearInterval(auto); }
+  }));
+  if (!sticky() && !rm && n > 1) auto = every(() => { target = (Math.round(target) + 1) % n; }, 4200);
+  fromScroll(); p = target; paint(); raf(loop);
+})();
+// Design 2: after the last look, the hero picture glides down and settles into the first New arrivals card.
+(function () {
+  const run = $("#mrun");
+  if (!run || heroKind !== "runway" || RM) return;
+  const stage = $(".m-stage", run), box = $(".m-imgs", run), last = $$(".m-img img", run).pop();
+  if (!stage || !box || !last) return;
   const fly = document.createElement("div"), fi = document.createElement("img");
-  fly.className = "c-fly"; fi.alt = ""; fi.src = slides[0] ? slides[0].currentSrc || slides[0].src : ""; fly.appendChild(fi); document.body.appendChild(fly); bin.push(() => fly.remove());
+  fly.className = "m-fly"; fi.alt = ""; fi.src = last.currentSrc || last.src; fly.appendChild(fi); document.body.appendChild(fly); bin.push(() => fly.remove());
   const doc = (el) => { let x = 0, y = 0, e = el; while (e) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight }; };
-  let C = [], done = null, dirty = false, tgt = null, s1 = 0, tick = 0;
+  let G = null, tick = 0;
+  const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function measure() {
+    const tg = $(".m-sec .mc .mc-im img");
+    if (!tg || window.innerWidth <= 760) { G = null; G0.flyOn = false; fly.style.opacity = "0"; if (sec) { sec.style.marginTop = ""; scrub(1); } fade(0); return; }
+    G0.flyOn = true;
+    // The picture leaves an empty hero behind it, so New arrivals moves up into that space.
+    if (sec) sec.style.marginTop = -Math.round(stage.offsetHeight * 0.44) + "px";
+    const R = doc(run), S = doc(stage), B = doc(box), T = doc(tg), H = window.innerHeight;
+    const fr = last.parentNode.offsetWidth, w = last.offsetWidth || fr * 0.7, endTop = R.y + R.h - S.h + (B.y - S.y);
+    const tw = T.w;
+    G = { sx: B.x + last.parentNode.offsetLeft + (fr - w) / 2, sy: endTop, sw: w, sh: B.h, tx: T.x + (T.w - tw) / 2, ty: T.y, tw: tw, th: T.h, s0: R.y + R.h - S.h, s1: Math.max(R.y + R.h - S.h + 120, T.y - H * 0.3) };
+    C = bento ? $$(":scope > .mc", bento).map((el) => { const d = doc(el); return { el: el, x: d.x + d.w / 2, y: d.y + d.h / 2 }; }) : [];
+    update();
+  }
+  // New arrivals is drawn by the scroll itself: while the picture moves, the cards come out of it and settle in place.
+  const bento = $(".m-bento"), sec = bento && bento.closest("section");
+  const cl01 = (t) => Math.max(0, Math.min(1, t)), out3 = (t) => 1 - Math.pow(1 - t, 3);
+  let C = [], done = null, dirty = false;
   const px = (el, o, tr) => { el.style.opacity = o; el.style.translate = tr || ""; };
+  const side = [$(".m-copy", run), $(".m-side", run), box].filter(Boolean);
+  const fade = (q) => side.forEach((x) => { const o = cl01(1 - q * 2.4); x.style.opacity = o >= 1 ? "" : o.toFixed(2); x.style.pointerEvents = o < 0.3 ? "none" : ""; });
   function scrub(q, fx, fy) {
     if (!sec) return;
     C.forEach((o) => o.el.classList.remove("rv", "up"));
@@ -70,72 +368,42 @@ export function startHome(root, hooks) {
     if (dirty && q < 0.2) { dirty = false; if (G0.naReset) G0.naReset(); }
     C.forEach((o, i) => {
       const s = o.el.style;
-      if (!i) { s.opacity = cl01((q - 0.82) / 0.18).toFixed(2); s.translate = s.scale = s.rotate = ""; return; }
-      const k = out3(cl01((q - 0.1 - (i - 1) * 0.09) / 0.55)), r = 1 - k;
+      if (!i) { s.opacity = cl01((q - 0.8) / 0.2).toFixed(2); return; }
+      const k = out3(cl01((q - 0.08 - (i - 1) * 0.09) / 0.55)), r = 1 - k;
       s.opacity = cl01(k * 1.8).toFixed(2);
       s.translate = ((fx - o.x) * r).toFixed(1) + "px " + ((fy - o.y) * r).toFixed(1) + "px";
-      s.scale = (0.3 + 0.7 * k).toFixed(3);
-      s.rotate = ((i % 2 ? -8 : 8) * r).toFixed(2) + "deg";
+      s.scale = (0.35 + 0.65 * k).toFixed(3);
+      s.rotate = ((i % 2 ? -9 : 9) * r).toFixed(2) + "deg";
     });
-    $$(".m-head > *", sec).forEach((x, i) => { const k = out3(cl01((q - 0.15 - i * 0.08) / 0.4)); px(x, k.toFixed(2), "0 " + (30 * (1 - k)).toFixed(1) + "px"); });
+    $$(".m-head > *", sec).forEach((x, i) => { const k = out3(cl01((q - 0.1 - i * 0.08) / 0.4)); px(x, k.toFixed(2), "0 " + (30 * (1 - k)).toFixed(1) + "px"); });
     const nl = $(".m-nas", sec); if (nl) { const k = out3(cl01((q - 0.45) / 0.45)); px(nl, k.toFixed(2), (-50 * (1 - k)).toFixed(1) + "px 0"); }
-  }
-  // the window the picture is pulled back into, in stage pixels
-  const win = (W, H) => { const w = Math.min(W * 0.36, H * 0.5), h = Math.min(H * 0.68, w * 1.42); return { l: (W - w) / 2, t: (H - h) / 2 + 24, w: w, h: h }; };
-  function measure() {
-    if (!wide()) {
-      G0.flyOn = false; fly.style.opacity = "0"; ["inset", "left", "top", "width", "height", "borderRadius"].forEach((k) => (frame.style[k] = "")); tgt = null;
-      if (sec) { sec.style.marginTop = ""; scrub(1); }
-      [copy, looksEl, cue].forEach((x) => x && (x.style.opacity = x.style.translate = ""));
-      word.forEach((w) => (w.style.translate = w.style.opacity = ""));
-      return;
-    }
-    G0.flyOn = true;
-    if (sec) sec.style.marginTop = -Math.round(stage.offsetHeight * 0.3) + "px";
-    tgt = $(".m-sec .mc .mc-im");
-    C = bento ? $$(":scope > .mc", bento).map((el) => { const d = doc(el); return { el: el, x: d.x + d.w / 2, y: d.y + d.h / 2 }; }) : [];
-    const R = doc(run), s0 = R.y + R.h - stage.offsetHeight;
-    s1 = tgt ? Math.max(s0 + 240, doc(tgt).y - (window.innerHeight - tgt.offsetHeight) / 2 + 40) : s0 + 1;
-    update();
   }
   function update() {
     tick = 0;
-    if (!tgt) return;
-    const W = stage.offsetWidth, H = stage.offsetHeight, R = doc(run), total = run.offsetHeight - H, y = window.scrollY;
-    p1 = cl01((y - R.y) / (total || 1));
-    const e = io3(p1), w = win(W, H);
-    // phase 1: pull back
-    const t0 = 88, side0 = 20, b0 = 20;
-    const t = lerp(t0, w.t, e), l = lerp(side0, w.l, e), r = lerp(side0, W - w.l - w.w, e), b = lerp(b0, H - w.t - w.h, e), rad = lerp(24, 18, e);
-    Object.assign(frame.style, { inset: "auto", left: l.toFixed(1) + "px", top: t.toFixed(1) + "px", width: (W - l - r).toFixed(1) + "px", height: (H - t - b).toFixed(1) + "px", borderRadius: rad.toFixed(1) + "px" });
-    frame.style.setProperty("--z", (1.08 - 0.08 * e).toFixed(3));
-    frame.style.setProperty("--sh", (1 - e).toFixed(3));
-    const fo = cl01(1 - p1 * 2.6);
-    [copy, looksEl].forEach((x, i) => { if (!x) return; x.style.opacity = fo >= 1 ? "" : fo.toFixed(2); x.style.translate = (i ? 1 : -1) * (60 * (1 - fo)) + "px 0"; x.style.pointerEvents = fo < 0.3 ? "none" : ""; });
-    if (cue) cue.style.opacity = cl01(1 - p1 * 6).toFixed(2);
-    const mid = (word.length - 1) / 2;
-    word.forEach((s, i) => { const k = out3(cl01(p1 * 1.6)); s.style.translate = ((i - mid) * k * 7).toFixed(2) + "vw " + (-k * 14).toFixed(1) + "vh"; s.style.opacity = cl01(1 - k * 1.25).toFixed(2); });
-    // phase 2: fly into the first card
-    const s0 = R.y + total, q = cl01((y - s0) / (s1 - s0));
+    if (!G) return;
+    const q = Math.max(0, Math.min(1, (window.scrollY - G.s0) / (G.s1 - G.s0))), e = Math.sin(q * Math.PI / 2);
+    last.style.visibility = q > 0.001 ? "hidden" : "";
+    const back = last.parentNode.querySelector(".m-fr"); if (back) back.style.opacity = String(Math.max(0, 1 - q * 2.6).toFixed(2));
+    fade(q);
     G0.flyBusy = q > 0.001 && q < 0.999;
     if (q >= 0.999) G0.flyLanded = true;
-    if (q <= 0.001) { frame.style.visibility = ""; fly.style.opacity = "0"; const st = stage.getBoundingClientRect(); scrub(0, st.left + w.l + w.w / 2 + window.scrollX, st.top + w.t + w.h / 2 + y); return; }
-    frame.style.visibility = "hidden";
-    const st = stage.getBoundingClientRect(), T = tgt.getBoundingClientRect(), k = io3(q);
-    const x0 = st.left + w.l, y0 = st.top + w.t;
-    const fx = lerp(x0, T.left, k), fy = lerp(y0, T.top, k), fw = lerp(w.w, T.width, k), fh = lerp(w.h, T.height, k);
-    fly.style.width = fw.toFixed(1) + "px"; fly.style.height = fh.toFixed(1) + "px";
-    fly.style.transform = "translate(" + fx.toFixed(1) + "px," + fy.toFixed(1) + "px)";
-    fly.style.borderRadius = lerp(18, 4, k).toFixed(1) + "px";
-    fly.style.opacity = cl01((1 - q) / 0.14).toFixed(2);
-    fi.style.objectPosition = "50% " + lerp(28, 18, k).toFixed(0) + "%";
-    scrub(q, fx + fw / 2 + window.scrollX, fy + fh / 2 + y);
+    if (q <= 0.001) { fly.style.transition = "none"; fly.style.opacity = "0"; scrub(0, G.sx + G.sw / 2, G.sy + G.sh / 2); return; }
+    const z = ease(Math.min(1, q / 0.6)), x = lerp(G.sx, G.tx, e), y = lerp(G.sy, G.ty, e), w = lerp(G.sw, G.tw, z), h = lerp(G.sh, G.th, z), f = 0;
+    scrub(q, x + w / 2, y + h / 2);
+    fly.style.width = w.toFixed(1) + "px"; fly.style.height = h.toFixed(1) + "px";
+    fly.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+    if (q >= 0.999) { fly.style.transition = "opacity .22s ease"; fly.style.opacity = "0"; } else { fly.style.transition = "none"; fly.style.opacity = "1"; }
+    fi.style.objectPosition = "50% " + lerp(20, 50, e).toFixed(0) + "%";
+    const m = "linear-gradient(90deg,transparent," + "#000 " + f.toFixed(1) + "%,#000 " + (100 - f).toFixed(1) + "%,transparent)," + "linear-gradient(#000,#000)";
+    fi.style.webkitMaskImage = m; fi.style.maskImage = m; fi.style.webkitMaskComposite = "source-in"; fi.style.maskComposite = "intersect";
   }
   on(window, "scroll", () => { if (!tick) tick = raf(update); }, { passive: true });
   on(window, "resize", measure);
   on(window, "load", measure); later(measure, 60); later(measure, 900); later(measure, 2500);
-  restart(); measure();
+  on(last, "load", measure);
+  measure();
 })();
+
 // Design 2: product cards flip to show other products — one by one, then all together, again and again.
 (function () {
   const tpl = $("#mpool");

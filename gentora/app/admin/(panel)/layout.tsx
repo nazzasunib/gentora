@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ExternalLink, LayoutDashboard, LogOut, Package, ShoppingBag } from "lucide-react";
+import { BarChart3, ExternalLink, LayoutDashboard, LogOut, Package, Palette, ShoppingBag } from "lucide-react";
 import { currentAdmin } from "@/lib/auth";
 import { LogoMark } from "@/components/ui/Logo";
 import { logoutAction } from "../actions";
@@ -12,7 +12,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const admin = await currentAdmin();
   if (!admin) redirect("/admin/login");
   return (
-    <div className="lg:grid lg:min-h-screen lg:grid-cols-[232px_1fr]">
+    <div className="admin-zone lg:grid lg:min-h-screen lg:grid-cols-[232px_1fr]">
       <aside className="dark-zone flex flex-col bg-[#161514] px-4 py-5 lg:sticky lg:top-0 lg:h-screen">
         <div className="flex items-center justify-between lg:block">
           <Link href="/admin" className="block w-fit px-2"><LogoMark className="h-8" /></Link>
@@ -23,6 +23,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             { href: "/admin", label: "Dashboard", icon: <LayoutDashboard size={16} /> },
             { href: "/admin/products", label: "Products", icon: <Package size={16} /> },
             { href: "/admin/orders", label: "Orders", icon: <ShoppingBag size={16} /> },
+            { href: "/admin/summary", label: "Summary", icon: <BarChart3 size={16} /> },
+            { href: "/admin/design", label: "Web Design", icon: <Palette size={16} /> },
           ]}
         />
         <div className="mt-auto hidden space-y-1 border-t border-line pt-4 lg:block">

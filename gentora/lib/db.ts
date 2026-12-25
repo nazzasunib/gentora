@@ -6,6 +6,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { products as seedProducts } from "@/data/products";
 import type { Order, OrderLine, OrderStatus, Product } from "@/lib/types";
+import { DEFAULT_DESIGN, cleanDesign, type Design } from "@/lib/design";
 
 /* Minimal D1 types (avoids a dependency on @cloudflare/workers-types) */
 interface D1Result<T> { results: T[] }
@@ -39,8 +40,9 @@ const parse = <T,>(v: unknown, fallback: T): T => {
 
 type Row = Record<string, unknown>;
 
-export function rowToProduct(r: Row): Product {
+export function rowToProduct(r: Row, withCost = false): Product {
   return {
+    ...(withCost && r.cost != null ? { cost: Number(r.cost) } : {}),
     id: String(r.id),
     slug: String(r.slug),
     name: String(r.name),
@@ -64,7 +66,19 @@ export function rowToProduct(r: Row): Product {
 
 /* ---------------- products ---------------- */
 
-export async function listProducts(opts: { includeInactive?: boolean } = {}): Promise<Product[]> {
+/** Adds columns and tables that came after the first release (safe to call often: runs once per worker). */
+let schemaOk: Promise<void> | null = null;
+export function ensureSchema(db: D1) {
+  schemaOk ??= (async () => {
+    try { await db.prepare("SELECT cost FROM products LIMIT 1").all(); }
+    catch { try { await db.prepare("ALTER TABLE products ADD COLUMN cost INTEGER").run(); } catch { /* added meanwhile */ } }
+    await db.prepare("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+  })().catch((e) => { schemaOk = null; throw e; });
+  return schemaOk;
+}
+
+/** Storefront reads never include the buying price; pass withCost only in the admin and at checkout. */
+export async function listProducts(opts: { includeInactive?: boolean; withCost?: boolean } = {}): Promise<Product[]> {
   const db = await getDB();
   if (!db) return seedProducts;
   try {
@@ -76,7 +90,7 @@ export async function listProducts(opts: { includeInactive?: boolean } = {}): Pr
       const n = await db.prepare("SELECT COUNT(*) AS n FROM products").first<{ n: number }>();
       if (!n?.n) return seedProducts;
     }
-    return results.map(rowToProduct);
+    return results.map((r) => rowToProduct(r, opts.withCost));
   } catch {
     return seedProducts; // tables not created yet
   }
@@ -88,25 +102,27 @@ export async function getProductBySlug(slug: string) {
 
 export async function getProductRow(id: string) {
   const db = await requireDB();
+  await ensureSchema(db);
   const r = await db.prepare("SELECT * FROM products WHERE id = ?").bind(id).first<Row>();
-  return r ? rowToProduct(r) : null;
+  return r ? rowToProduct(r, true) : null;
 }
 
 export async function saveProduct(p: Product & { sort?: number }) {
   const db = await requireDB();
+  await ensureSchema(db);
   await db
     .prepare(
-      `INSERT INTO products (id, slug, name, category, price, compare_at, badge, is_new, is_best_seller, images, colors, sizes, short, description, specs, rating, stock, active, sort)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, COALESCE(?19, (SELECT COALESCE(MAX(sort), 0) + 1 FROM products)))
+      `INSERT INTO products (id, slug, name, category, price, compare_at, badge, is_new, is_best_seller, images, colors, sizes, short, description, specs, rating, stock, active, sort, cost)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, COALESCE(?19, (SELECT COALESCE(MAX(sort), 0) + 1 FROM products)), ?20)
        ON CONFLICT(id) DO UPDATE SET slug = excluded.slug, name = excluded.name, category = excluded.category, price = excluded.price,
          compare_at = excluded.compare_at, badge = excluded.badge, is_new = excluded.is_new, is_best_seller = excluded.is_best_seller,
          images = excluded.images, colors = excluded.colors, sizes = excluded.sizes, short = excluded.short, description = excluded.description,
-         specs = excluded.specs, rating = excluded.rating, stock = excluded.stock, active = excluded.active, updated_at = datetime('now')`
+         specs = excluded.specs, rating = excluded.rating, stock = excluded.stock, active = excluded.active, cost = excluded.cost, updated_at = datetime('now')`
     )
     .bind(
       p.id, p.slug, p.name, p.category, p.price, p.compareAt ?? null, p.badge ?? null, p.isNew ? 1 : 0, p.isBestSeller ? 1 : 0,
       JSON.stringify(p.images), JSON.stringify(p.colors), p.sizes ? JSON.stringify(p.sizes) : null, p.short, p.description,
-      JSON.stringify(p.specs), p.rating, p.stock ?? 0, p.active === false ? 0 : 1, p.sort ?? null
+      JSON.stringify(p.specs), p.rating, p.stock ?? 0, p.active === false ? 0 : 1, p.sort ?? null, p.cost ?? null
     )
     .run();
 }
@@ -156,4 +172,23 @@ export async function getOrder(id: string) {
 export async function setOrderStatus(id: string, status: OrderStatus, note?: string) {
   const db = await requireDB();
   await db.prepare("UPDATE orders SET status = ?, note = COALESCE(?, note), updated_at = datetime('now') WHERE id = ?").bind(status, note ?? null, id).run();
+}
+
+/* ---------------- site design (admin → Web Design) ---------------- */
+
+export async function getDesign(): Promise<Design> {
+  const db = await getDB();
+  if (!db) return DEFAULT_DESIGN;
+  try {
+    const r = await db.prepare("SELECT value FROM settings WHERE key = 'design'").first<{ value: string }>();
+    return cleanDesign(parse(r?.value, {}));
+  } catch {
+    return DEFAULT_DESIGN; // settings table not created yet
+  }
+}
+
+export async function saveDesign(d: Design) {
+  const db = await requireDB();
+  await ensureSchema(db);
+  await db.prepare("INSERT INTO settings (key, value) VALUES ('design', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')").bind(JSON.stringify(cleanDesign(d))).run();
 }

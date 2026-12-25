@@ -12,7 +12,7 @@ export const metadata = { title: "Products" };
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ q?: string; saved?: string; deleted?: string }> }) {
   const sp = await searchParams;
   const q = (sp.q ?? "").toLowerCase();
-  const all = await listProducts({ includeInactive: true });
+  const all = await listProducts({ includeInactive: true, withCost: true });
   const list = q ? all.filter((p) => `${p.name} ${p.category} ${p.slug}`.toLowerCase().includes(q)) : all;
   const byId = new Map(all.map((p) => [p.id, p]));
   const pending = starterProducts.filter((s) => { const p = byId.get(s.id); return !p || (LEGACY_PHOTOS[s.id] && p.images[0]?.includes(LEGACY_PHOTOS[s.id])); }).length;
@@ -29,8 +29,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       )}
       <form className="mb-5"><input name="q" defaultValue={sp.q} placeholder="Search products…" className="w-full max-w-sm border border-line bg-[#fff] px-3.5 py-2.5 text-[14px] text-deep outline-none focus:border-deep" /></form>
       <div className="overflow-x-auto border border-line bg-[#fff]/70">
-        <table className="w-full min-w-[760px] text-left text-[14px]">
-          <thead className="border-b border-line text-[12px] text-muted"><tr><th className="px-4 py-3 font-medium">Product</th><th className="px-4 py-3 font-medium">Category</th><th className="px-4 py-3 font-medium">Price</th><th className="px-4 py-3 font-medium">Stock</th><th className="px-4 py-3 font-medium">Status</th><th className="px-4 py-3" /></tr></thead>
+        <table className="w-full min-w-[980px] text-left text-[14px]">
+          <thead className="border-b border-line text-[12px] text-muted"><tr><th className="px-4 py-3 font-medium">Product</th><th className="px-4 py-3 font-medium">Category</th><th className="px-4 py-3 font-medium">Price</th><th className="px-4 py-3 font-medium">Buying</th><th className="px-4 py-3 font-medium">Profit / unit</th><th className="px-4 py-3 font-medium">Stock</th><th className="px-4 py-3 font-medium">Status</th><th className="px-4 py-3" /></tr></thead>
           <tbody className="divide-y divide-line">
             {list.map((p) => (
               <tr key={p.id} className="align-middle">
@@ -43,6 +43,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                 </td>
                 <td className="px-4 py-3 text-muted">{getCategory(p.category)?.name}</td>
                 <td className="px-4 py-3 tabular-nums">{formatBDT(p.price)}{p.compareAt ? <span className="ml-1.5 text-[12px] text-muted line-through">{formatBDT(p.compareAt)}</span> : null}</td>
+                <td className="px-4 py-3 tabular-nums text-muted">{p.cost != null ? formatBDT(p.cost) : <Link href={`/admin/products/${p.id}`} className="text-[12px] underline-offset-2 hover:underline">Add</Link>}</td>
+                <td className={`px-4 py-3 tabular-nums ${p.cost != null && p.price - p.cost < 0 ? "text-[#8c3b27]" : "text-[#2c5c37]"}`}>{p.cost != null ? `${formatBDT(p.price - p.cost)} (${Math.round(((p.price - p.cost) / p.price) * 100)}%)` : "—"}</td>
                 <td className={`px-4 py-3 tabular-nums ${(p.stock ?? 0) <= 3 ? "text-[#8c3b27]" : ""}`}>{p.stock ?? 0}</td>
                 <td className="px-4 py-3">
                   <form action={toggleProductAction}><input type="hidden" name="id" value={p.id} />

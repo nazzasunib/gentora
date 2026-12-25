@@ -21,19 +21,20 @@ export async function placeOrder(input: { customer: Customer; items: CartItem[] 
     return { ok: false, error: "Please check your delivery details." };
   if (!Array.isArray(input.items) || input.items.length === 0 || input.items.length > 50) return { ok: false, error: "Your cart is empty." };
 
-  const products = new Map((await listProducts()).map((p) => [p.id, p]));
+  const products = new Map((await listProducts({ withCost: true })).map((p) => [p.id, p]));
   const items: OrderLine[] = [];
   for (const it of input.items) {
     const p = products.get(String(it.productId));
     const qty = Math.floor(Number(it.qty));
     if (!p || !(qty >= 1 && qty <= 20)) return { ok: false, error: "An item in your cart is no longer available. Please review your cart." };
     if (p.stock !== undefined && p.stock < qty) return { ok: false, error: `Only ${p.stock} left of “${p.name}”. Please lower the quantity.` };
-    items.push({ productId: p.id, name: p.name, price: p.price, qty, size: it.size ? clip(it.size, 20) : undefined, color: it.color ? clip(it.color, 40) : undefined, image: p.images[0] });
+    items.push({ productId: p.id, name: p.name, price: p.price, qty, size: it.size ? clip(it.size, 20) : undefined, color: it.color ? clip(it.color, 40) : undefined, image: p.images[0], cost: p.cost });
   }
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
   const shipping = subtotal >= SITE.freeShippingThreshold ? 0 : SITE.shippingFee;
   const total = subtotal + shipping;
   const id = `VS-${Date.now().toString(36).toUpperCase().slice(-5)}${Math.floor(Math.random() * 900 + 100)}`;
   await createOrder({ id, customer, payment: "cod", items, subtotal, shipping, total });
-  return { ok: true, id, total, items };
+  // the buying price stays in the database: the customer only gets what they see on the receipt
+  return { ok: true, id, total, items: items.map(({ cost: _cost, ...line }) => line) };
 }

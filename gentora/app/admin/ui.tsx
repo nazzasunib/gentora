@@ -55,6 +55,8 @@ export function SetupForm() {
 export function ProductForm({ product }: { product?: Product }) {
   const [state, action] = useActionState(saveProductAction, undefined);
   const [images, setImages] = useState((product?.images ?? []).join("\n"));
+  const [price, setPrice] = useState(product?.price ? String(product.price) : "");
+  const [cost, setCost] = useState(product?.cost != null ? String(product.cost) : "");
   const urls = images.split(/\r?\n/).map((s) => s.trim()).filter((s) => /^https:\/\/|^\//.test(s));
   const p = product;
   return (
@@ -96,9 +98,11 @@ export function ProductForm({ product }: { product?: Product }) {
         <section className="space-y-4 border border-line bg-[#fff]/70 p-5">
           <h2 className="text-[15px] font-semibold">Price & stock</h2>
           <div className="grid grid-cols-2 gap-3">
-            <div><label htmlFor="price" className={label}>Price (৳) *</label><input id="price" name="price" type="number" min={1} step={1} defaultValue={p?.price} required className={field} /></div>
+            <div><label htmlFor="price" className={label}>Selling price (৳) *</label><input id="price" name="price" type="number" min={1} step={1} value={price} onChange={(e) => setPrice(e.target.value)} required className={field} /></div>
             <div><label htmlFor="compareAt" className={label}>Compare at (৳)</label><input id="compareAt" name="compareAt" type="number" min={1} step={1} defaultValue={p?.compareAt} className={field} /></div>
           </div>
+          <div><label htmlFor="cost" className={label}>Buying price (৳) · only you see this</label><input id="cost" name="cost" type="number" min={0} step={1} value={cost} onChange={(e) => setCost(e.target.value)} placeholder="What you paid per piece" className={field} /></div>
+          <ProfitHint price={Number(price)} cost={cost === "" ? NaN : Number(cost)} />
           <div><label htmlFor="stock" className={label}>Stock</label><input id="stock" name="stock" type="number" min={0} step={1} defaultValue={p?.stock ?? 20} className={field} /></div>
         </section>
         <section className="space-y-4 border border-line bg-[#fff]/70 p-5">
@@ -124,6 +128,16 @@ export function ProductForm({ product }: { product?: Product }) {
         </div>
       </aside>
     </form>
+  );
+}
+
+function ProfitHint({ price, cost }: { price: number; cost: number }) {
+  if (!(price > 0) || !Number.isFinite(cost)) return <p className="text-[12px] text-muted">Add the buying price to see the profit on each sale.</p>;
+  const gain = price - cost, pct = Math.round((gain / price) * 100);
+  return (
+    <p className={cn("rounded px-3 py-2 text-[13px] font-medium", gain >= 0 ? "bg-[#d8ecd9] text-[#2c5c37]" : "bg-[#eedad5] text-[#8c3b27]")}>
+      {gain >= 0 ? "Profit" : "Loss"} per piece: ৳{Math.abs(gain).toLocaleString("en-IN")} ({pct}% of the price)
+    </p>
   );
 }
 

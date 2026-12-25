@@ -90,7 +90,7 @@ export default function Navbar() {
           <Logo />
 
           <div className="flex items-center justify-end gap-0.5 sm:gap-1.5">
-            <button type="button" onClick={() => setSearchOpen(true)} className="mr-2 hidden h-[38px] w-[200px] items-center justify-between border border-line bg-[#fff]/60 pl-4 text-[13px] text-muted transition-colors hover:border-deep xl:flex" aria-label="Search products">
+            <button type="button" onClick={() => setSearchOpen(true)} className="mr-2 hidden h-[38px] w-[200px] items-center justify-between border border-line bg-surface/70 pl-4 text-[13px] text-muted transition-colors hover:border-deep xl:flex" aria-label="Search products">
               Search products
               <span className="flex h-full w-10 items-center justify-center bg-deep text-cream"><Search size={16} strokeWidth={1.8} /></span>
             </button>

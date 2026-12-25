@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { adminCount, createAdmin, currentAdmin, endSession, startSession, verifyLogin } from "@/lib/auth";
-import { deleteProduct, getProductRow, saveProduct, setOrderStatus } from "@/lib/db";
+import { deleteProduct, getProductRow, saveDesign, saveProduct, setOrderStatus } from "@/lib/db";
+import { cleanDesign, type Design } from "@/lib/design";
 import { CATEGORY_IDS, LEGACY_PHOTOS, OLD_SAMPLE_BAGS, products as starterProducts } from "@/data/products";
 import type { OrderStatus, Product } from "@/lib/types";
 
@@ -54,10 +55,12 @@ export async function saveProductAction(_: FormState, f: FormData): Promise<Form
   const category = str(f, "category") as Product["category"];
   const price = Number(str(f, "price"));
   const compareAt = str(f, "compareAt") ? Number(str(f, "compareAt")) : undefined;
+  const cost = str(f, "cost") ? Number(str(f, "cost")) : undefined;
   if (name.length < 2) return { error: "Product name is required." };
   if (!CATEGORY_IDS.includes(category)) return { error: "Choose a category." };
   if (!Number.isFinite(price) || price <= 0) return { error: "Enter a valid price." };
   if (compareAt !== undefined && (!Number.isFinite(compareAt) || compareAt <= price)) return { error: "“Compare at” must be higher than the price (or left empty)." };
+  if (cost !== undefined && (!Number.isFinite(cost) || cost < 0)) return { error: "Enter a valid buying price (or leave it empty)." };
   const images = lines(str(f, "images"));
   if (!images.length) return { error: "Add at least one image URL." };
   if (images.some((u) => !/^https:\/\/|^\//.test(u))) return { error: "Image links must start with https:// (or / for files in the site)." };
@@ -88,6 +91,7 @@ export async function saveProductAction(_: FormState, f: FormData): Promise<Form
     }),
     rating: existing?.rating ?? 4.8,
     stock: Math.max(0, Math.round(Number(str(f, "stock") || 0))),
+    cost: cost === undefined ? undefined : Math.round(cost),
   };
   try {
     await saveProduct(product);
@@ -142,4 +146,18 @@ export async function orderStatusAction(f: FormData) {
   if (!STATUSES.includes(status)) return;
   await setOrderStatus(str(f, "id"), status, str(f, "note") || undefined);
   revalidatePath("/admin", "layout");
+}
+
+/* ---------------- web design ---------------- */
+
+export async function saveDesignAction(_: FormState, f: FormData): Promise<FormState> {
+  await guard();
+  const d: Design = cleanDesign({ hero: str(f, "hero"), card: str(f, "card"), bg: str(f, "bg"), fg: str(f, "fg"), accent: str(f, "accent") } as Partial<Design>);
+  try {
+    await saveDesign(d);
+  } catch {
+    return { error: "Could not save the design. Please try again." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: "Saved. The live site now uses this design." };
 }

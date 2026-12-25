@@ -8,7 +8,8 @@ import "./maison.css";
 import Footer from "@/components/layout/Footer";
 import SiteChrome from "@/components/layout/SiteChrome";
 import CatalogProvider from "@/components/CatalogProvider";
-import { listProducts } from "@/lib/db";
+import { getDesign, listProducts } from "@/lib/db";
+import { isDark, themeCss } from "@/lib/design";
 import { SITE } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -28,14 +29,18 @@ export const metadata: Metadata = {
   icons: { icon: [{ url: "/favicon.ico", sizes: "32x32" }, { url: "/icons/icon.png", type: "image/png", sizes: "512x512" }], apple: "/icons/apple-icon.png" },
 };
 
-export const viewport: Viewport = { themeColor: "#f4f4f2", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const products = await listProducts();
+  const [products, design] = await Promise.all([listProducts(), getDesign()]);
   return (
-    <html lang="en">
+    <html lang="en" data-card={design.card} data-hero={design.hero} className={isDark(design) ? "dark" : undefined}>
+      <head>
+        <meta name="theme-color" content={design.bg} />
+        <style id="site-theme" dangerouslySetInnerHTML={{ __html: themeCss(design) }} />
+      </head>
       <body>
         <CatalogProvider products={products}>
           <SiteChrome footer={<Footer />}>{children}</SiteChrome>
