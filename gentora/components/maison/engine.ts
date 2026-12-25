@@ -247,8 +247,9 @@ const heroKind = (($("#mrun") || {}).dataset || {}).hero;
     tick = 0;
     if (!active) return;
     const R = docBox(run), total = run.offsetHeight - stage.offsetHeight, y = window.scrollY;
-    p = cl01((y - R.y) / (total || 1));
-    const e = io3(cl01(p / 0.9)), W = stage.offsetWidth;
+    // the curtain is fully open a little before the end, so New arrivals is settled (and clickable) where the stage lets go
+    p = cl01((y - R.y) / ((total || 1) * 0.9));
+    const e = io3(p), W = stage.offsetWidth;
     L.style.transform = "translateX(" + (-e * W * 0.62).toFixed(1) + "px) rotateY(" + (e * 24).toFixed(2) + "deg)";
     Rh.style.transform = "translateX(" + (e * W * 0.62).toFixed(1) + "px) rotateY(" + (-e * 24).toFixed(2) + "deg)";
     const ho = cl01((1 - e) / 0.2);

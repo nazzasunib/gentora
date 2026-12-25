@@ -173,7 +173,8 @@ footer .tmq{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent
 .cart-bump{animation:cbump .5s ease-out}
 @media(max-width:1023px){.m-cats{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){.m-cats{grid-template-columns:repeat(2,1fr);gap:14px}.m-bento,.m-grid4{gap:12px}.m-story .m-vals{grid-template-columns:1fr}.m-trust ul{gap:18px 12px}.mc-bd{flex-direction:column;gap:2px}.m-hang li,.m-deck .m-hang li{flex-basis:190px}.mc-q{height:38px;left:8px;right:8px;bottom:8px;font-size:13px}}
-@media(hover:none){.mc-q{transform:none}}
+/* touch screens: a small round cart button instead of a bar over the photo */
+@media(hover:none){.mc-q{transform:none;left:auto;right:10px;bottom:10px;width:42px;height:42px;border-radius:50%;font-size:0;gap:0;padding:0;box-shadow:0 6px 16px -6px rgba(0,0,0,.35)}.mc-q svg{width:18px;height:18px}}
 /* footer */
 .mf{background:var(--mi);color:#e9e2d6}
 .mf-tw{background:var(--bg2);border-radius:16px;padding:18px 0;margin-top:34px;overflow:hidden}
@@ -262,7 +263,11 @@ html[data-card=framed] .mc{border:1px solid var(--ln);padding:8px 8px 16px;text-
 html[data-card=framed] .mc-bd{flex-direction:column;align-items:center;gap:4px}
 html[data-card=framed] .mc-bd h3{font-family:Taka,"Bodoni Moda",serif;font-size:17px}
 html[data-card=framed] .mc:hover{border-color:var(--mi)}
-html[data-card=soft] .m-bento .mc.big .mc-im,html[data-card=framed] .m-bento .mc.big .mc-im{min-height:480px}
+/* New arrivals box: the padded card styles keep the whole box on one screen */
+@media(min-width:1024px){html[data-card=soft] .m-bento .mc:not(.big) .mc-im,html[data-card=framed] .m-bento .mc:not(.big) .mc-im{height:clamp(190px,calc((100svh - 470px) / 2),400px)}
+html[data-card=soft] .m-bento .mc.big .mc-im,html[data-card=framed] .m-bento .mc.big .mc-im{min-height:0}
+html[data-card=framed] .m-bento .mc-bd h3{font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+html[data-card=framed] .m-bento .mc-bd{gap:2px;margin-top:10px}html[data-card=framed] .m-bento .mc-c{font-size:13px;margin-top:2px}html[data-card=framed] .m-bento .mc{padding-bottom:12px}}
 
 /* hero: film strip */
 .f-hero{position:relative;height:calc(100svh + var(--n) * 42svh + 40svh)}
