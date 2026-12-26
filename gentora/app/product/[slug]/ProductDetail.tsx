@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Banknote, ChevronLeft, ChevronRight, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import type { Product } from "@/lib/types";
 import Price from "@/components/ui/Price";
-import PurchasePanel from "@/components/products/PurchasePanel";
+import PurchasePanel, { firstColor } from "@/components/products/PurchasePanel";
 import Rail from "@/components/products/Rail";
 import { isStudio, sized } from "@/components/maison/html";
 import { getCategory } from "@/data/products";
@@ -13,11 +13,15 @@ import { cn, discountPct, formatBDT, SITE } from "@/lib/utils";
 
 export default function ProductDetail({ product, related }: { product: Product; related: Product[] }) {
   const [img, setImg] = useState(0);
+  const [colorPick, setColorPick] = useState(firstColor(product));
   const main = useRef<HTMLImageElement>(null);
+  // the photos of the picked colour (when it has its own), otherwise the product photos
+  const colour = product.colors.find((c) => c.name === colorPick);
+  const photos = colour?.images?.length ? colour.images : product.images;
   const cat = getCategory(product.category)!;
   const off = discountPct(product.price, product.compareAt);
-  const n = product.images.length;
-  const stock = product.stock;
+  const n = photos.length;
+  const stock = colour?.stock ?? product.stock;
   const state = stock === undefined || stock > 5 ? ["#0f7a46", "In stock"] : stock > 0 ? ["#8a5a00", `Only ${stock} left`] : ["#c0271f", "Out of stock"];
 
   const step = useCallback((d: number) => {
@@ -49,15 +53,15 @@ export default function ProductDetail({ product, related }: { product: Product; 
         </nav>
         <div className="pd">
           <div>
-            <div className={cn("gal-m", isStudio(product.images[0]) && "studio")}>
+            <div className={cn("gal-m", isStudio(photos[0]) && "studio")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img ref={main} id="mainImg" className="gm" src={sized(product.images[img], 1200)} alt={product.name} fetchPriority="high" />
+              <img ref={main} id="mainImg" className="gm" src={sized(photos[Math.min(img, n - 1)], 1200)} alt={product.name} fetchPriority="high" />
               {n > 1 && <>
                 <button type="button" className="gnav l" onClick={() => step(-1)} aria-label="Previous photo"><ChevronLeft size={20} /></button>
                 <button type="button" className="gnav r" onClick={() => step(1)} aria-label="Next photo"><ChevronRight size={20} /></button>
               </>}
             </div>
-            {n > 1 && <div className="thumbs">{product.images.map((src, i) => (
+            {n > 1 && <div className="thumbs">{photos.map((src, i) => (
               // eslint-disable-next-line @next/next/no-img-element
               <button key={src + i} type="button" className={cn(i === img && "on")} onClick={() => setImg(i)} aria-label={`Image ${i + 1}`}><img src={sized(src, 200)} alt="" /></button>
             ))}</div>}
@@ -71,7 +75,7 @@ export default function ProductDetail({ product, related }: { product: Product; 
               {off > 0 && <p className="mt-1 text-[14px] font-medium" style={{ color: "#0f7a46" }}>You save {formatBDT(product.compareAt! - product.price)} ({off}%)</p>}
             </div>
             <p className="mt-4 text-[15px] text-muted">{product.short}</p>
-            <div className="mt-6"><PurchasePanel product={product} photo={() => main.current} buyNow /></div>
+            <div className="mt-6"><PurchasePanel product={product} photo={() => main.current} buyNow onColor={(c) => { setColorPick(c); setImg(0); }} /></div>
             <div className="perks">
               <div><Truck size={20} strokeWidth={1.6} /><span><b>Free over {formatBDT(SITE.freeShippingThreshold)}</b><small>Otherwise {formatBDT(SITE.shippingFee)}. 2–5 working days.</small></span></div>
               <div><Banknote size={20} strokeWidth={1.6} /><span><b>Cash on Delivery</b><small>Pay when it arrives</small></span></div>

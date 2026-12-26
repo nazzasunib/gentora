@@ -20,6 +20,31 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const lines = (v: string) => v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 const slugify = (v: string) => v.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_-]+/g, "-").slice(0, 80);
 
+/** Colours from the admin form: JSON from the colour editor (older forms sent "Name #hex" lines). null = unreadable. */
+function parseColors(v: string): Product["colors"] | null {
+  if (!v) return [];
+  if (!v.startsWith("[")) return lines(v).map((l) => { const m = l.match(/^(.*?)\s*(#[0-9a-f]{6})$/i); return m ? { name: m[1].trim(), hex: m[2] } : { name: l, hex: "#777777" }; });
+  try {
+    const raw = JSON.parse(v) as unknown[];
+    if (!Array.isArray(raw)) return null;
+    const seen = new Set<string>();
+    return raw.slice(0, 20).flatMap((x) => {
+      const c = x as { name?: unknown; hex?: unknown; stock?: unknown; images?: unknown };
+      const hex = String(c.hex ?? "");
+      let name = String(c.name ?? "").trim().slice(0, 40);
+      if (!name || !/^#[0-9a-f]{6}$/i.test(hex)) return [];
+      // two colours with one name can't be told apart in the cart: number the repeat
+      for (let k = 2, base = name; seen.has(name.toLowerCase()); k++) name = `${base} ${k}`;
+      seen.add(name.toLowerCase());
+      const stock = c.stock == null || c.stock === "" ? undefined : Math.max(0, Math.round(Number(c.stock) || 0));
+      const images = Array.isArray(c.images) ? c.images.map(String).filter(Boolean).slice(0, 12) : [];
+      return [{ name, hex: hex.toLowerCase(), ...(stock != null ? { stock } : {}), ...(images.length ? { images } : {}) }];
+    });
+  } catch {
+    return null;
+  }
+}
+
 /* ---------------- auth ---------------- */
 
 export async function setupAction(_: FormState, f: FormData): Promise<FormState> {
@@ -61,9 +86,14 @@ export async function saveProductAction(_: FormState, f: FormData): Promise<Form
   if (!Number.isFinite(price) || price <= 0) return { error: "Enter a valid price." };
   if (compareAt !== undefined && (!Number.isFinite(compareAt) || compareAt <= price)) return { error: "“Compare at” must be higher than the price (or left empty)." };
   if (cost !== undefined && (!Number.isFinite(cost) || cost < 0)) return { error: "Enter a valid buying price (or leave it empty)." };
-  const images = lines(str(f, "images"));
-  if (!images.length) return { error: "Add at least one image URL." };
-  if (images.some((u) => !/^https:\/\/|^\//.test(u))) return { error: "Image links must start with https:// (or / for files in the site)." };
+  const okUrl = (u: string) => /^https:\/\/|^\/(media|products|brand)\//.test(u);
+  const colors = parseColors(str(f, "colors"));
+  if (colors === null) return { error: "Some colour details could not be read. Please check the colours." };
+  let images = lines(str(f, "images"));
+  if (!images.length) images = colors.flatMap((c) => c.images ?? []).slice(0, 12); // only colour photos: use them as the main photos
+  if (!images.length) return { error: "Add at least one photo." };
+  if ([...images, ...colors.flatMap((c) => c.images ?? [])].some((u) => !okUrl(u))) return { error: "Photo links must start with https:// (or be uploaded here)." };
+  const counted = colors.filter((c) => c.stock != null);
 
   const existing = str(f, "id") ? await getProductRow(id) : null;
   const product: Product = {
@@ -78,10 +108,7 @@ export async function saveProductAction(_: FormState, f: FormData): Promise<Form
     isBestSeller: f.get("isBestSeller") === "on",
     active: f.get("active") === "on",
     images,
-    colors: lines(str(f, "colors")).map((l) => {
-      const m = l.match(/^(.*?)\s*(#[0-9a-f]{3,8})$/i);
-      return m ? { name: m[1].trim(), hex: m[2] } : { name: l, hex: "#777777" };
-    }),
+    colors,
     sizes: str(f, "sizes") ? str(f, "sizes").split(",").map((s) => s.trim()).filter(Boolean) : undefined,
     short: str(f, "short"),
     description: str(f, "description"),
@@ -90,7 +117,8 @@ export async function saveProductAction(_: FormState, f: FormData): Promise<Form
       return i > 0 ? { label: l.slice(0, i).trim(), value: l.slice(i + 1).trim() } : { label: l, value: "" };
     }),
     rating: existing?.rating ?? 4.8,
-    stock: Math.max(0, Math.round(Number(str(f, "stock") || 0))),
+    // with a count per colour, the stock is their total
+    stock: counted.length ? counted.reduce((n, c) => n + (c.stock ?? 0), 0) : Math.max(0, Math.round(Number(str(f, "stock") || 0))),
     cost: cost === undefined ? undefined : Math.round(cost),
   };
   try {

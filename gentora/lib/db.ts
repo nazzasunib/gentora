@@ -72,6 +72,7 @@ export function ensureSchema(db: D1) {
   schemaOk ??= (async () => {
     try { await db.prepare("SELECT cost FROM products LIMIT 1").all(); }
     catch { try { await db.prepare("ALTER TABLE products ADD COLUMN cost INTEGER").run(); } catch { /* added meanwhile */ } }
+    await db.prepare("CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL, size INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
   })().catch((e) => { schemaOk = null; throw e; });
   return schemaOk;
@@ -191,4 +192,23 @@ export async function saveDesign(d: Design) {
   const db = await requireDB();
   await ensureSchema(db);
   await db.prepare("INSERT INTO settings (key, value) VALUES ('design', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')").bind(JSON.stringify(cleanDesign(d))).run();
+}
+
+/* ---------------- uploaded photos (kept in D1 as base64, served from /media/<id>) ---------------- */
+
+export async function saveMedia(id: string, mime: string, bytes: ArrayBuffer) {
+  const db = await requireDB();
+  await ensureSchema(db);
+  await db.prepare("INSERT INTO media (id, mime, data, size) VALUES (?, ?, ?, ?)").bind(id, mime, Buffer.from(bytes).toString("base64"), bytes.byteLength).run();
+}
+
+export async function getMedia(id: string): Promise<{ mime: string; bytes: Uint8Array } | null> {
+  const db = await getDB();
+  if (!db) return null;
+  try {
+    const r = await db.prepare("SELECT mime, data FROM media WHERE id = ?").bind(id).first<{ mime: string; data: string }>();
+    return r ? { mime: r.mime, bytes: new Uint8Array(Buffer.from(r.data, "base64")) } : null;
+  } catch {
+    return null;
+  }
 }

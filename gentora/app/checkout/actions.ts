@@ -28,6 +28,8 @@ export async function placeOrder(input: { customer: Customer; items: CartItem[] 
     const qty = Math.floor(Number(it.qty));
     if (!p || !(qty >= 1 && qty <= 20)) return { ok: false, error: "An item in your cart is no longer available. Please review your cart." };
     if (p.stock !== undefined && p.stock < qty) return { ok: false, error: `Only ${p.stock} left of “${p.name}”. Please lower the quantity.` };
+    const col = it.color ? p.colors.find((c) => c.name === it.color) : undefined;
+    if (col?.stock != null && col.stock < qty) return { ok: false, error: col.stock ? `Only ${col.stock} left of “${p.name}” in ${col.name}. Please lower the quantity.` : `“${p.name}” in ${col.name} is sold out. Please choose another colour.` };
     items.push({ productId: p.id, name: p.name, price: p.price, qty, size: it.size ? clip(it.size, 20) : undefined, color: it.color ? clip(it.color, 40) : undefined, image: p.images[0], cost: p.cost });
   }
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);

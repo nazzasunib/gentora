@@ -45,7 +45,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                 <td className="px-4 py-3 tabular-nums">{formatBDT(p.price)}{p.compareAt ? <span className="ml-1.5 text-[12px] text-muted line-through">{formatBDT(p.compareAt)}</span> : null}</td>
                 <td className="px-4 py-3 tabular-nums text-muted">{p.cost != null ? formatBDT(p.cost) : <Link href={`/admin/products/${p.id}`} className="text-[12px] underline-offset-2 hover:underline">Add</Link>}</td>
                 <td className={`px-4 py-3 tabular-nums ${p.cost != null && p.price - p.cost < 0 ? "text-[#8c3b27]" : "text-[#2c5c37]"}`}>{p.cost != null ? `${formatBDT(p.price - p.cost)} (${Math.round(((p.price - p.cost) / p.price) * 100)}%)` : "—"}</td>
-                <td className={`px-4 py-3 tabular-nums ${(p.stock ?? 0) <= 3 ? "text-[#8c3b27]" : ""}`}>{p.stock ?? 0}</td>
+                <td className={`px-4 py-3 tabular-nums ${(p.stock ?? 0) <= 3 ? "text-[#8c3b27]" : ""}`}>{p.stock ?? 0}{p.colors.some((c) => c.stock != null) && (
+                  <span className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-muted">{p.colors.filter((c) => c.stock != null).map((c) => (
+                    <span key={c.name} className={`flex items-center gap-1 ${c.stock === 0 ? "text-[#8c3b27]" : ""}`}><i className="inline-block h-2 w-2 rounded-full border border-black/10" style={{ background: c.hex }} />{c.name} {c.stock}</span>
+                  ))}</span>
+                )}</td>
                 <td className="px-4 py-3">
                   <form action={toggleProductAction}><input type="hidden" name="id" value={p.id} />
                     <button className={`rounded-full px-2.5 py-0.5 text-[12px] font-medium ${p.active !== false ? "bg-[#d8ecd9] text-[#2c5c37]" : "bg-black/10 text-muted"}`} title="Click to toggle">{p.active !== false ? "Visible" : "Hidden"}</button>

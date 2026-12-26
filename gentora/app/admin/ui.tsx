@@ -8,6 +8,7 @@ import { loginAction, saveProductAction, setupAction, type FormState } from "./a
 import type { Product } from "@/lib/types";
 import { categories } from "@/data/products";
 import { cn } from "@/lib/utils";
+import { ColourVariants, PhotoField } from "./ProductMedia";
 
 export const field = "w-full border border-line bg-[#fff] px-3.5 py-2.5 text-[14px] text-deep outline-none transition-colors placeholder:text-deep/35 focus:border-deep";
 export const label = "mb-1.5 block text-[12px] font-medium text-muted";
@@ -54,10 +55,12 @@ export function SetupForm() {
 
 export function ProductForm({ product }: { product?: Product }) {
   const [state, action] = useActionState(saveProductAction, undefined);
-  const [images, setImages] = useState((product?.images ?? []).join("\n"));
+  const [colorTotal, setColorTotal] = useState<number | null>(() => {
+    const c = (product?.colors ?? []).filter((x) => x.stock != null);
+    return c.length ? c.reduce((n, x) => n + (x.stock ?? 0), 0) : null;
+  });
   const [price, setPrice] = useState(product?.price ? String(product.price) : "");
   const [cost, setCost] = useState(product?.cost != null ? String(product.cost) : "");
-  const urls = images.split(/\r?\n/).map((s) => s.trim()).filter((s) => /^https:\/\/|^\//.test(s));
   const p = product;
   return (
     <form action={action} className="grid gap-8 lg:grid-cols-[1fr_340px]">
@@ -73,23 +76,20 @@ export function ProductForm({ product }: { product?: Product }) {
         </section>
 
         <section className="space-y-3 border border-line bg-[#fff]/70 p-5">
-          <h2 className="text-[15px] font-semibold">Images *</h2>
-          <p className="text-[12px] text-muted">One image link per line (https://…). The first image is the main photo.</p>
-          <textarea name="images" rows={4} value={images} onChange={(e) => setImages(e.target.value)} className={cn(field, "font-mono text-[12px]")} />
-          {urls.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {urls.map((u, i) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={u + i} src={u} alt="" className="h-24 w-20 border border-line object-cover" />
-              ))}
-            </div>
-          )}
+          <h2 className="text-[15px] font-semibold">Photos *</h2>
+          <p className="text-[12px] text-muted">Upload the product photos. The first one is the main photo; hover a photo to move or remove it.</p>
+          <PhotoField initial={p?.images ?? []} />
+        </section>
+
+        <section className="space-y-3 border border-line bg-[#fff]/70 p-5">
+          <h2 className="text-[15px] font-semibold">Colours &amp; stock per colour</h2>
+          <p className="text-[12px] text-muted">The same product in different colours. Each colour can have its own photos and its own stock; customers see the photos of the colour they pick.</p>
+          <ColourVariants initial={p?.colors ?? []} onTotal={setColorTotal} />
         </section>
 
         <section className="grid gap-4 border border-line bg-[#fff]/70 p-5 sm:grid-cols-2">
           <h2 className="text-[15px] font-semibold sm:col-span-2">Variants & details</h2>
           <div><label htmlFor="sizes" className={label}>Sizes (comma separated)</label><input id="sizes" name="sizes" defaultValue={p?.sizes?.join(", ")} placeholder="S, M, L, XL" className={field} /></div>
-          <div><label htmlFor="colors" className={label}>Colours (one per line: Name #hex)</label><textarea id="colors" name="colors" rows={3} defaultValue={p?.colors.map((c) => `${c.name} ${c.hex}`).join("\n")} placeholder={"White #F4F4F2\nNavy #1F2A44"} className={field} /></div>
           <div className="sm:col-span-2"><label htmlFor="specs" className={label}>Specifications (one per line: Label: Value)</label><textarea id="specs" name="specs" rows={4} defaultValue={p?.specs.map((s) => `${s.label}: ${s.value}`).join("\n")} placeholder={"Fabric: 100% cotton poplin\nFit: Slim"} className={field} /></div>
         </section>
       </div>
@@ -103,7 +103,9 @@ export function ProductForm({ product }: { product?: Product }) {
           </div>
           <div><label htmlFor="cost" className={label}>Buying price (৳) · only you see this</label><input id="cost" name="cost" type="number" min={0} step={1} value={cost} onChange={(e) => setCost(e.target.value)} placeholder="What you paid per piece" className={field} /></div>
           <ProfitHint price={Number(price)} cost={cost === "" ? NaN : Number(cost)} />
-          <div><label htmlFor="stock" className={label}>Stock</label><input id="stock" name="stock" type="number" min={0} step={1} defaultValue={p?.stock ?? 20} className={field} /></div>
+          {colorTotal == null
+            ? <div><label htmlFor="stock" className={label}>Stock</label><input id="stock" name="stock" type="number" min={0} step={1} defaultValue={p?.stock ?? 20} className={field} /></div>
+            : <div><p className={label}>Stock</p><input type="hidden" name="stock" value={colorTotal} /><p className="border border-line bg-[#fff] px-3.5 py-2.5 text-[14px]"><b className="tabular-nums">{colorTotal}</b> <span className="text-muted">pieces in total, counted from the colours</span></p></div>}
         </section>
         <section className="space-y-4 border border-line bg-[#fff]/70 p-5">
           <h2 className="text-[15px] font-semibold">Organise</h2>

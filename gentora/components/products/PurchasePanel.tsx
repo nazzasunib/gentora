@@ -23,12 +23,18 @@ export function QtyStepper({ value, onChange, min = 1, max = 10, small }: { valu
   );
 }
 
-export default function PurchasePanel({ product, onAdded, photo, buyNow }: { product: Product; onAdded?: () => void; photo?: () => HTMLImageElement | null; buyNow?: boolean }) {
+/** The first colour that is in stock (colours without a count are always available). */
+export const firstColor = (p: Product) => (p.colors.find((c) => c.stock == null || c.stock > 0) ?? p.colors[0])?.name;
+
+export default function PurchasePanel({ product, onAdded, photo, buyNow, onColor }: { product: Product; onAdded?: () => void; photo?: () => HTMLImageElement | null; buyNow?: boolean; onColor?: (name: string) => void }) {
   const { addToCart, toggleWishlist, wishlist, toast } = useShop();
   const router = useRouter();
-  const out = product.stock !== undefined && product.stock <= 0;
   const hydrated = useHydrated();
-  const [color, setColor] = useState(product.colors[0]?.name);
+  const [color, setColorState] = useState(firstColor(product));
+  const setColor = (n: string) => { setColorState(n); onColor?.(n); };
+  const picked = product.colors.find((c) => c.name === color);
+  const left = picked?.stock ?? product.stock;
+  const out = left !== undefined && left <= 0;
   const [size, setSize] = useState<string | undefined>(undefined);
   const [qty, setQty] = useState(1);
   const [error, setError] = useState("");
@@ -44,7 +50,7 @@ export default function PurchasePanel({ product, onAdded, photo, buyNow }: { pro
     }
     setError("");
     bagFx(photo?.() ?? null, mode, (fast: boolean) => {
-      addToCart({ productId: product.id, size, color, qty }, { silent: true });
+      addToCart({ productId: product.id, size, color, qty: Math.min(qty, Math.max(1, left ?? qty)) }, { silent: true });
       if (mode === "buy") { setTimeout(() => router.push("/checkout"), fast ? 0 : 500); return; }
       toast(`Added to bag${size ? ` · Size ${size}` : ""}`);
       setAdded(true);
@@ -59,6 +65,7 @@ export default function PurchasePanel({ product, onAdded, photo, buyNow }: { pro
         <fieldset>
           <legend className="mb-3 text-[11px] font-semibold uppercase tracking-wide2 text-muted">
             Colour — <span className="text-white">{color}</span>
+            {picked?.stock != null && <span className={cn("ml-2 normal-case tracking-normal", picked.stock <= 0 ? "text-[#c0271f]" : picked.stock <= 5 ? "text-[#8a5a00]" : "text-[#0f7a46]")}>{picked.stock <= 0 ? "Sold out" : picked.stock <= 5 ? `Only ${picked.stock} left` : "In stock"}</span>}
           </legend>
           <div className="flex flex-wrap gap-3">
             {product.colors.map((c) => (
@@ -67,11 +74,12 @@ export default function PurchasePanel({ product, onAdded, photo, buyNow }: { pro
                 type="button"
                 onClick={() => setColor(c.name)}
                 aria-pressed={color === c.name}
-                aria-label={c.name}
-                title={c.name}
-                className={cn("h-9 w-9 rounded-full border p-[3px] transition-all", color === c.name ? "border-gold" : "border-white/15 hover:border-white/40")}
+                aria-label={c.stock === 0 ? `${c.name} (sold out)` : c.name}
+                title={c.stock === 0 ? `${c.name} — sold out` : c.name}
+                className={cn("relative h-9 w-9 rounded-full border p-[3px] transition-all", color === c.name ? "border-gold" : "border-white/15 hover:border-white/40", c.stock === 0 && "opacity-45")}
               >
                 <span className="block h-full w-full rounded-full ring-1 ring-inset ring-white/10" style={{ background: c.hex }} />
+                {c.stock === 0 && <span className="absolute left-1/2 top-1/2 h-px w-[120%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-current" aria-hidden="true" />}
               </button>
             ))}
           </div>
@@ -102,7 +110,7 @@ export default function PurchasePanel({ product, onAdded, photo, buyNow }: { pro
       )}
 
       <div className="flex flex-wrap items-stretch gap-3">
-        <QtyStepper value={qty} onChange={setQty} />
+        <QtyStepper value={Math.min(qty, Math.max(1, left ?? 10))} onChange={setQty} max={Math.max(1, Math.min(10, left ?? 10))} />
         <button type="button" onClick={() => add("add")} disabled={out} className={cn(buyNow ? "btn-ghost !border-white" : "btn-gold", "h-12 flex-1 whitespace-nowrap py-0")}>
           {added ? (<><Check size={16} /> Added</>) : out ? "Out of stock" : "Add to bag"}
         </button>

@@ -23,7 +23,7 @@ export function useBagAdd() {
     if (!p) return;
     if (p.sizes?.length) { s.setQuickView(id); return; }
     bagFx(photo, "add", () => {
-      s.addToCart({ productId: id, color: p.colors[0]?.name }, { silent: true });
+      s.addToCart({ productId: id, color: (p.colors.find((c) => c.stock == null || c.stock > 0) ?? p.colors[0])?.name }, { silent: true });
       s.toast("Added to bag");
     }, id);
   }, []);

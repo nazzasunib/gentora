@@ -5,6 +5,10 @@ export type CategoryId = BagCategoryId | "shirts" | "pants" | "belts" | "watches
 export interface ColorOption {
   name: string;
   hex: string;
+  /** Pieces in stock in this colour (when set, the product's stock is the total of its colours). */
+  stock?: number;
+  /** Photos of this colour, shown when the customer picks it. */
+  images?: string[];
 }
 
 export interface Product {
