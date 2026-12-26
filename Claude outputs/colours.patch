@@ -1,0 +1,721 @@
+From 4f33b23ba24b6c960e31f4410840bffaf8888f68 Mon Sep 17 00:00:00 2001
+From: nazzasunib <mdnazzas@gmail.com>
+Date: Sat, 26 Dec 2026 16:55:19 +0600
+Subject: [PATCH] Admin: upload product photos, colours from photos with
+ automatic names, stock per colour; storefront shows each colour's photos and
+ stock
+
+---
+ gentora/app/admin/(panel)/products/page.tsx   |   6 +-
+ gentora/app/admin/ProductMedia.tsx            | 239 ++++++++++++++++++
+ gentora/app/admin/actions.ts                  |  44 +++-
+ gentora/app/admin/ui.tsx                      |  32 +--
+ gentora/app/admin/upload/route.ts             |  24 ++
+ gentora/app/checkout/actions.ts               |   2 +
+ gentora/app/media/[id]/route.ts               |  13 +
+ gentora/app/product/[slug]/ProductDetail.tsx  |  18 +-
+ gentora/components/maison/useBagAdd.ts        |   2 +-
+ gentora/components/products/PurchasePanel.tsx |  24 +-
+ gentora/lib/colors.ts                         |  24 ++
+ gentora/lib/db.ts                             |  20 ++
+ gentora/lib/types.ts                          |   4 +
+ 13 files changed, 412 insertions(+), 40 deletions(-)
+ create mode 100644 gentora/app/admin/ProductMedia.tsx
+ create mode 100644 gentora/app/admin/upload/route.ts
+ create mode 100644 gentora/app/media/[id]/route.ts
+ create mode 100644 gentora/lib/colors.ts
+
+diff --git a/gentora/app/admin/(panel)/products/page.tsx b/gentora/app/admin/(panel)/products/page.tsx
+index 8b7a2fe..afec9b3 100644
+--- a/gentora/app/admin/(panel)/products/page.tsx
++++ b/gentora/app/admin/(panel)/products/page.tsx
+@@ -45,7 +45,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
+                 <td className="px-4 py-3 tabular-nums">{formatBDT(p.price)}{p.compareAt ? <span className="ml-1.5 text-[12px] text-muted line-through">{formatBDT(p.compareAt)}</span> : null}</td>
+                 <td className="px-4 py-3 tabular-nums text-muted">{p.cost != null ? formatBDT(p.cost) : <Link href={`/admin/products/${p.id}`} className="text-[12px] underline-offset-2 hover:underline">Add</Link>}</td>
+                 <td className={`px-4 py-3 tabular-nums ${p.cost != null && p.price - p.cost < 0 ? "text-[#8c3b27]" : "text-[#2c5c37]"}`}>{p.cost != null ? `${formatBDT(p.price - p.cost)} (${Math.round(((p.price - p.cost) / p.price) * 100)}%)` : "—"}</td>
+-                <td className={`px-4 py-3 tabular-nums ${(p.stock ?? 0) <= 3 ? "text-[#8c3b27]" : ""}`}>{p.stock ?? 0}</td>
++                <td className={`px-4 py-3 tabular-nums ${(p.stock ?? 0) <= 3 ? "text-[#8c3b27]" : ""}`}>{p.stock ?? 0}{p.colors.some((c) => c.stock != null) && (
++                  <span className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-muted">{p.colors.filter((c) => c.stock != null).map((c) => (
++                    <span key={c.name} className={`flex items-center gap-1 ${c.stock === 0 ? "text-[#8c3b27]" : ""}`}><i className="inline-block h-2 w-2 rounded-full border border-black/10" style={{ background: c.hex }} />{c.name} {c.stock}</span>
++                  ))}</span>
++                )}</td>
+                 <td className="px-4 py-3">
+                   <form action={toggleProductAction}><input type="hidden" name="id" value={p.id} />
+                     <button className={`rounded-full px-2.5 py-0.5 text-[12px] font-medium ${p.active !== false ? "bg-[#d8ecd9] text-[#2c5c37]" : "bg-black/10 text-muted"}`} title="Click to toggle">{p.active !== false ? "Visible" : "Hidden"}</button>
+diff --git a/gentora/app/admin/ProductMedia.tsx b/gentora/app/admin/ProductMedia.tsx
+new file mode 100644
+index 0000000..a6f0885
+--- /dev/null
++++ b/gentora/app/admin/ProductMedia.tsx
+@@ -0,0 +1,239 @@
++"use client";
++
++/**
++ * Admin product photos and colour variants.
++ * Photos are shrunk in the browser (WebP, up to 1600 px) and uploaded to /admin/upload.
++ * A colour can be added from a photo: its main colour is detected and named automatically.
++ */
++import { useRef, useState } from "react";
++import { ArrowLeft, ArrowRight, ImagePlus, Link2, Loader2, Plus, Star, Trash2, Wand2, X } from "lucide-react";
++import type { ColorOption } from "@/lib/types";
++import { colorName, toHex } from "@/lib/colors";
++import { cn } from "@/lib/utils";
++
++const field = "w-full border border-line bg-[#fff] px-3 py-2 text-[14px] text-deep outline-none transition-colors placeholder:text-deep/35 focus:border-deep";
++
++async function bitmapOf(file: File) {
++  return await createImageBitmap(file);
++}
++
++/** Shrinks a photo to WebP (max 1600 px) and uploads it. Returns the photo's address. */
++export async function uploadPhoto(file: File): Promise<string> {
++  if (!/^image\/(jpeg|png|webp|heic|heif|avif|gif)$/i.test(file.type)) throw new Error(`“${file.name}” is not a photo.`);
++  const bmp = await bitmapOf(file);
++  let size = 1600, q = 0.84, blob: Blob | null = null;
++  for (let tries = 0; tries < 4; tries++) {
++    const k = Math.min(1, size / Math.max(bmp.width, bmp.height));
++    const c = document.createElement("canvas");
++    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
++    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
++    blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/webp", q));
++    if (!blob || blob.type !== "image/webp") blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", q));
++    if (blob && blob.size <= 1_300_000) break;
++    size = Math.round(size * 0.8); q -= 0.08;
++  }
++  if (!blob) throw new Error("This photo could not be read.");
++  const res = await fetch("/admin/upload", { method: "POST", headers: { "content-type": blob.type }, body: blob });
++  const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
++  if (!res.ok || !data.url) throw new Error(data.error ?? "Upload failed. Please try again.");
++  return data.url;
++}
++
++/** The product's main colour in a photo: ignores the background (read from the corners) and takes the commonest shade. */
++export async function detectColor(file: File): Promise<string> {
++  const bmp = await bitmapOf(file);
++  const S = 90, c = document.createElement("canvas");
++  c.width = S; c.height = S;
++  const g = c.getContext("2d", { willReadFrequently: true })!;
++  g.drawImage(bmp, 0, 0, S, S);
++  const d = g.getImageData(0, 0, S, S).data;
++  const px = (x: number, y: number) => { const i = (y * S + x) * 4; return [d[i], d[i + 1], d[i + 2], d[i + 3]]; };
++  // the background, read from each corner separately (a photo can have a wall above and a table below)
++  const corners: number[][] = [];
++  for (const [x0, y0] of [[0, 0], [S - 8, 0], [0, S - 8], [S - 8, S - 8]]) {
++    const c = [0, 0, 0]; let n = 0;
++    for (let y = y0; y < y0 + 8; y++) for (let x = x0; x < x0 + 8; x++) { const p = px(x, y); c[0] += p[0]; c[1] += p[1]; c[2] += p[2]; n++; }
++    corners.push(c.map((v) => v / n));
++  }
++  const buckets = new Map<number, { n: number; r: number; g: number; b: number }>();
++  const all = { n: 0, r: 0, g: 0, b: 0 };
++  for (let y = Math.round(S * 0.1); y < S * 0.92; y++) for (let x = Math.round(S * 0.1); x < S * 0.9; x++) {
++    const [r, gg, b, a] = px(x, y);
++    if (a < 128) continue;
++    all.n++; all.r += r; all.g += gg; all.b += b;
++    if (Math.min(...corners.map((c) => Math.hypot(r - c[0], gg - c[1], b - c[2]))) < 48) continue;   // background
++    const w = Math.exp(-(((x - S / 2) / (S * 0.32)) ** 2 + ((y - S * 0.55) / (S * 0.36)) ** 2));   // the product is usually in the middle
++    const key = ((r >> 5) << 6) | ((gg >> 5) << 3) | (b >> 5);
++    const e = buckets.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
++    e.n += w; e.r += r * w; e.g += gg * w; e.b += b * w; buckets.set(key, e);
++  }
++  let best = [...buckets.values()].sort((a, b) => b.n - a.n)[0];
++  if (!best || best.n < 3) best = all;
++  return best.n ? toHex(best.r / best.n, best.g / best.n, best.b / best.n) : "#777777";
++}
++
++/* ---------------- photos ---------------- */
++
++function Thumbs({ list, onChange, small }: { list: string[]; onChange: (l: string[]) => void; small?: boolean }) {
++  const move = (i: number, d: number) => { const l = [...list]; const j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; onChange(l); };
++  return (
++    <div className="flex flex-wrap gap-2">
++      {list.map((u, i) => (
++        <div key={u + i} className={cn("group relative overflow-hidden border bg-[#f3f3f3]", i === 0 && !small ? "border-[#161514]" : "border-line", small ? "h-16 w-14" : "h-28 w-24")}>
++          {/* eslint-disable-next-line @next/next/no-img-element */}
++          <img src={u} alt="" className="h-full w-full object-cover" />
++          {i === 0 && !small && <span className="absolute left-1 top-1 bg-[#161514] px-1.5 py-0.5 text-[10px] font-medium text-[#fff]">Main</span>}
++          <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/55 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
++            {!small && <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move left" className="p-1 text-[#fff] disabled:opacity-30"><ArrowLeft size={13} /></button>}
++            {!small && i > 0 && <button type="button" onClick={() => onChange([u, ...list.filter((_, k) => k !== i)])} aria-label="Make main photo" className="p-1 text-[#fff]"><Star size={13} /></button>}
++            <button type="button" onClick={() => onChange(list.filter((_, k) => k !== i))} aria-label="Remove photo" className="p-1 text-[#fff]"><Trash2 size={13} /></button>
++            {!small && <button type="button" onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label="Move right" className="p-1 text-[#fff] disabled:opacity-30"><ArrowRight size={13} /></button>}
++          </div>
++        </div>
++      ))}
++    </div>
++  );
++}
++
++/** Uploads the chosen files one by one; reports progress and errors. */
++function useUploader() {
++  const [busy, setBusy] = useState(0);
++  const [error, setError] = useState("");
++  const run = async (files: FileList | File[] | null, done: (urls: string[]) => void) => {
++    const list = Array.from(files ?? []);
++    if (!list.length) return;
++    setError(""); setBusy(list.length);
++    const urls: string[] = [];
++    for (const f of list) {
++      try { urls.push(await uploadPhoto(f)); } catch (e) { setError((e as Error).message); }
++      setBusy((b) => b - 1);
++    }
++    if (urls.length) done(urls);
++  };
++  return { busy, error, run, setError };
++}
++
++export function PhotoField({ initial }: { initial: string[] }) {
++  const [list, setList] = useState(initial);
++  const [link, setLink] = useState("");
++  const [showLink, setShowLink] = useState(false);
++  const [over, setOver] = useState(false);
++  const input = useRef<HTMLInputElement>(null);
++  const up = useUploader();
++  const addLink = () => {
++    const urls = link.split(/\s+/).map((s) => s.trim()).filter((s) => /^https:\/\/|^\//.test(s));
++    if (!urls.length) { up.setError("Paste a link that starts with https://"); return; }
++    setList((l) => [...l, ...urls]); setLink(""); up.setError("");
++  };
++  return (
++    <div className="space-y-3">
++      <input type="hidden" name="images" value={list.join("\n")} />
++      <div
++        onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
++        onDrop={(e) => { e.preventDefault(); setOver(false); up.run(e.dataTransfer.files, (u) => setList((l) => [...l, ...u])); }}
++        className={cn("flex flex-col items-center justify-center gap-2 border border-dashed px-4 py-7 text-center transition-colors", over ? "border-[#161514] bg-[#161514]/[0.04]" : "border-line")}
++      >
++        {up.busy ? <p className="flex items-center gap-2 text-[14px]"><Loader2 size={16} className="animate-spin" /> Uploading {up.busy} photo{up.busy > 1 ? "s" : ""}…</p> : <>
++          <ImagePlus size={26} strokeWidth={1.4} className="text-muted" />
++          <p className="text-[14px]"><button type="button" onClick={() => input.current?.click()} className="font-medium underline underline-offset-4">Choose photos</button> or drag them here</p>
++          <p className="text-[12px] text-muted">JPG, PNG or WebP. Large photos are made smaller automatically.</p>
++        </>}
++        <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { up.run(e.target.files, (u) => setList((l) => [...l, ...u])); e.target.value = ""; }} />
++      </div>
++      {up.error && <p role="alert" className="text-[13px] text-[#8c3b27]">{up.error}</p>}
++      {list.length > 0 && <Thumbs list={list} onChange={setList} />}
++      {showLink ? (
++        <div className="flex gap-2"><input value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addLink(); } }} placeholder="https://… (photo link)" className={field} /><button type="button" onClick={addLink} className="btn-ghost shrink-0 !px-4">Add</button></div>
++      ) : <button type="button" onClick={() => setShowLink(true)} className="flex items-center gap-1.5 text-[12px] text-muted hover:text-deep"><Link2 size={13} /> Add a photo by link instead</button>}
++    </div>
++  );
++}
++
++/* ---------------- colours ---------------- */
++
++type Row = { key: number; name: string; hex: string; stock: string; images: string[]; named: boolean };
++let seq = 0;
++const toRow = (c: ColorOption): Row => ({ key: ++seq, name: c.name, hex: /^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : "#777777", stock: c.stock == null ? "" : String(c.stock), images: c.images ?? [], named: true });
++
++function ColourRow({ row, set, remove }: { row: Row; set: (r: Partial<Row>) => void; remove: () => void }) {
++  const input = useRef<HTMLInputElement>(null);
++  const up = useUploader();
++  return (
++    <div className="grid gap-3 border border-line bg-[#fff] p-3 sm:grid-cols-[auto_1fr_110px_auto] sm:items-start">
++      <label className="relative block h-10 w-10 cursor-pointer overflow-hidden rounded-full border border-line" title="Pick the colour">
++        <span className="absolute inset-0" style={{ background: row.hex }} />
++        <input type="color" value={row.hex} onChange={(e) => set({ hex: e.target.value, ...(row.named ? {} : { name: colorName(e.target.value) }) })} className="absolute inset-0 cursor-pointer opacity-0" aria-label="Colour" />
++      </label>
++      <div className="space-y-2">
++        <input value={row.name} onChange={(e) => set({ name: e.target.value, named: e.target.value.trim() !== "" })} placeholder={colorName(row.hex) || "Colour name"} className={field} aria-label="Colour name" />
++        <div className="flex flex-wrap items-center gap-2">
++          <Thumbs list={row.images} onChange={(images) => set({ images })} small />
++          <button type="button" onClick={() => input.current?.click()} className="flex h-16 w-14 flex-col items-center justify-center gap-1 border border-dashed border-line text-[10px] text-muted hover:border-deep hover:text-deep">
++            {up.busy ? <Loader2 size={15} className="animate-spin" /> : <><ImagePlus size={15} /> Photos</>}
++          </button>
++          <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { up.run(e.target.files, (u) => set({ images: [...row.images, ...u] })); e.target.value = ""; }} />
++        </div>
++        {up.error && <p role="alert" className="text-[12px] text-[#8c3b27]">{up.error}</p>}
++      </div>
++      <div>
++        <input type="number" min={0} step={1} value={row.stock} onChange={(e) => set({ stock: e.target.value })} placeholder="Qty" className={field} aria-label={`Pieces in ${row.name || "this colour"}`} />
++        <p className="mt-1 text-[11px] text-muted">in stock</p>
++      </div>
++      <button type="button" onClick={remove} aria-label={`Remove ${row.name || "colour"}`} className="justify-self-end p-2 text-muted hover:text-[#B4533A]"><X size={16} /></button>
++    </div>
++  );
++}
++
++export function ColourVariants({ initial, onTotal }: { initial: ColorOption[]; onTotal: (n: number | null) => void }) {
++  const [rows, setRows] = useState<Row[]>(() => initial.map(toRow));
++  const input = useRef<HTMLInputElement>(null);
++  const [busy, setBusy] = useState(0);
++  const [error, setError] = useState("");
++  const update = (next: Row[]) => {
++    setRows(next);
++    const counted = next.filter((r) => r.stock.trim() !== "");
++    onTotal(counted.length ? counted.reduce((s, r) => s + Math.max(0, Math.round(Number(r.stock) || 0)), 0) : null);
++  };
++  const json = JSON.stringify(rows.filter((r) => (r.name.trim() || colorName(r.hex))).map((r) => ({
++    name: (r.name.trim() || colorName(r.hex)).slice(0, 40), hex: r.hex,
++    ...(r.stock.trim() !== "" ? { stock: Math.max(0, Math.round(Number(r.stock) || 0)) } : {}),
++    ...(r.images.length ? { images: r.images } : {}),
++  })));
++  // one new colour per photo: its colour is read from the photo and named automatically
++  const fromPhotos = async (files: FileList | null) => {
++    const list = Array.from(files ?? []);
++    if (!list.length) return;
++    setError(""); setBusy(list.length);
++    const added: Row[] = [];
++    for (const f of list) {
++      try {
++        const hex = await detectColor(f);
++        const url = await uploadPhoto(f);
++        const base = colorName(hex), taken = new Set([...rows, ...added].map((r) => (r.name.trim() || colorName(r.hex)).toLowerCase()));
++        let name = base;
++        for (let k = 2; taken.has(name.toLowerCase()); k++) name = `${base} ${k}`;
++        added.push({ key: ++seq, name, hex, stock: "", images: [url], named: false });
++      } catch (e) { setError((e as Error).message); }
++      setBusy((b) => b - 1);
++    }
++    update([...rows, ...added]);
++  };
++  return (
++    <div className="space-y-3">
++      <input type="hidden" name="colors" value={json} />
++      {rows.length === 0 && <p className="text-[13px] text-muted">No colours yet. Add one for each colour you sell this product in.</p>}
++      {rows.map((r, i) => (
++        <ColourRow key={r.key} row={r} set={(p) => update(rows.map((x, k) => (k === i ? { ...x, ...p } : x)))} remove={() => update(rows.filter((_, k) => k !== i))} />
++      ))}
++      {error && <p role="alert" className="text-[13px] text-[#8c3b27]">{error}</p>}
++      <div className="flex flex-wrap gap-2">
++        <button type="button" onClick={() => input.current?.click()} disabled={busy > 0} className="btn-gold !px-4 !py-2.5">
++          {busy ? <><Loader2 size={14} className="animate-spin" /> Reading {busy} photo{busy > 1 ? "s" : ""}…</> : <><Wand2 size={14} /> Add colours from photos</>}
++        </button>
++        <button type="button" onClick={() => update([...rows, { key: ++seq, name: "", hex: "#6e4127", stock: "", images: [], named: false }])} className="btn-ghost !px-4 !py-2.5"><Plus size={14} /> Add colour</button>
++        <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { fromPhotos(e.target.files); e.target.value = ""; }} />
++      </div>
++      <p className="text-[12px] text-muted">Tip: choose one photo of each colour (e.g. the black, brown and tan bag). Each becomes a colour with its name filled in. Check the names, then type how many you have of each.</p>
++    </div>
++  );
++}
+diff --git a/gentora/app/admin/actions.ts b/gentora/app/admin/actions.ts
+index 670b513..926a20e 100644
+--- a/gentora/app/admin/actions.ts
++++ b/gentora/app/admin/actions.ts
+@@ -20,6 +20,31 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+ const lines = (v: string) => v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+ const slugify = (v: string) => v.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_-]+/g, "-").slice(0, 80);
+ 
++/** Colours from the admin form: JSON from the colour editor (older forms sent "Name #hex" lines). null = unreadable. */
++function parseColors(v: string): Product["colors"] | null {
++  if (!v) return [];
++  if (!v.startsWith("[")) return lines(v).map((l) => { const m = l.match(/^(.*?)\s*(#[0-9a-f]{6})$/i); return m ? { name: m[1].trim(), hex: m[2] } : { name: l, hex: "#777777" }; });
++  try {
++    const raw = JSON.parse(v) as unknown[];
++    if (!Array.isArray(raw)) return null;
++    const seen = new Set<string>();
++    return raw.slice(0, 20).flatMap((x) => {
++      const c = x as { name?: unknown; hex?: unknown; stock?: unknown; images?: unknown };
++      const hex = String(c.hex ?? "");
++      let name = String(c.name ?? "").trim().slice(0, 40);
++      if (!name || !/^#[0-9a-f]{6}$/i.test(hex)) return [];
++      // two colours with one name can't be told apart in the cart: number the repeat
++      for (let k = 2, base = name; seen.has(name.toLowerCase()); k++) name = `${base} ${k}`;
++      seen.add(name.toLowerCase());
++      const stock = c.stock == null || c.stock === "" ? undefined : Math.max(0, Math.round(Number(c.stock) || 0));
++      const images = Array.isArray(c.images) ? c.images.map(String).filter(Boolean).slice(0, 12) : [];
++      return [{ name, hex: hex.toLowerCase(), ...(stock != null ? { stock } : {}), ...(images.length ? { images } : {}) }];
++    });
++  } catch {
++    return null;
++  }
++}
++
+ /* ---------------- auth ---------------- */
+ 
+ export async function setupAction(_: FormState, f: FormData): Promise<FormState> {
+@@ -61,9 +86,14 @@ export async function saveProductAction(_: FormState, f: FormData): Promise<Form
+   if (!Number.isFinite(price) || price <= 0) return { error: "Enter a valid price." };
+   if (compareAt !== undefined && (!Number.isFinite(compareAt) || compareAt <= price)) return { error: "“Compare at” must be higher than the price (or left empty)." };
+   if (cost !== undefined && (!Number.isFinite(cost) || cost < 0)) return { error: "Enter a valid buying price (or leave it empty)." };
+-  const images = lines(str(f, "images"));
+-  if (!images.length) return { error: "Add at least one image URL." };
+-  if (images.some((u) => !/^https:\/\/|^\//.test(u))) return { error: "Image links must start with https:// (or / for files in the site)." };
++  const okUrl = (u: string) => /^https:\/\/|^\/(media|products|brand)\//.test(u);
++  const colors = parseColors(str(f, "colors"));
++  if (colors === null) return { error: "Some colour details could not be read. Please check the colours." };
++  let images = lines(str(f, "images"));
++  if (!images.length) images = colors.flatMap((c) => c.images ?? []).slice(0, 12); // only colour photos: use them as the main photos
++  if (!images.length) return { error: "Add at least one photo." };
++  if ([...images, ...colors.flatMap((c) => c.images ?? [])].some((u) => !okUrl(u))) return { error: "Photo links must start with https:// (or be uploaded here)." };
++  const counted = colors.filter((c) => c.stock != null);
+ 
+   const existing = str(f, "id") ? await getProductRow(id) : null;
+   const product: Product = {
+@@ -78,10 +108,7 @@ export async function saveProductAction(_: FormState, f: FormData): Promise<Form
+     isBestSeller: f.get("isBestSeller") === "on",
+     active: f.get("active") === "on",
+     images,
+-    colors: lines(str(f, "colors")).map((l) => {
+-      const m = l.match(/^(.*?)\s*(#[0-9a-f]{3,8})$/i);
+-      return m ? { name: m[1].trim(), hex: m[2] } : { name: l, hex: "#777777" };
+-    }),
++    colors,
+     sizes: str(f, "sizes") ? str(f, "sizes").split(",").map((s) => s.trim()).filter(Boolean) : undefined,
+     short: str(f, "short"),
+     description: str(f, "description"),
+@@ -90,7 +117,8 @@ export async function saveProductAction(_: FormState, f: FormData): Promise<Form
+       return i > 0 ? { label: l.slice(0, i).trim(), value: l.slice(i + 1).trim() } : { label: l, value: "" };
+     }),
+     rating: existing?.rating ?? 4.8,
+-    stock: Math.max(0, Math.round(Number(str(f, "stock") || 0))),
++    // with a count per colour, the stock is their total
++    stock: counted.length ? counted.reduce((n, c) => n + (c.stock ?? 0), 0) : Math.max(0, Math.round(Number(str(f, "stock") || 0))),
+     cost: cost === undefined ? undefined : Math.round(cost),
+   };
+   try {
+diff --git a/gentora/app/admin/ui.tsx b/gentora/app/admin/ui.tsx
+index 924a7a7..b9efebc 100644
+--- a/gentora/app/admin/ui.tsx
++++ b/gentora/app/admin/ui.tsx
+@@ -8,6 +8,7 @@ import { loginAction, saveProductAction, setupAction, type FormState } from "./a
+ import type { Product } from "@/lib/types";
+ import { categories } from "@/data/products";
+ import { cn } from "@/lib/utils";
++import { ColourVariants, PhotoField } from "./ProductMedia";
+ 
+ export const field = "w-full border border-line bg-[#fff] px-3.5 py-2.5 text-[14px] text-deep outline-none transition-colors placeholder:text-deep/35 focus:border-deep";
+ export const label = "mb-1.5 block text-[12px] font-medium text-muted";
+@@ -54,10 +55,12 @@ export function SetupForm() {
+ 
+ export function ProductForm({ product }: { product?: Product }) {
+   const [state, action] = useActionState(saveProductAction, undefined);
+-  const [images, setImages] = useState((product?.images ?? []).join("\n"));
++  const [colorTotal, setColorTotal] = useState<number | null>(() => {
++    const c = (product?.colors ?? []).filter((x) => x.stock != null);
++    return c.length ? c.reduce((n, x) => n + (x.stock ?? 0), 0) : null;
++  });
+   const [price, setPrice] = useState(product?.price ? String(product.price) : "");
+   const [cost, setCost] = useState(product?.cost != null ? String(product.cost) : "");
+-  const urls = images.split(/\r?\n/).map((s) => s.trim()).filter((s) => /^https:\/\/|^\//.test(s));
+   const p = product;
+   return (
+     <form action={action} className="grid gap-8 lg:grid-cols-[1fr_340px]">
+@@ -73,23 +76,20 @@ export function ProductForm({ product }: { product?: Product }) {
+         </section>
+ 
+         <section className="space-y-3 border border-line bg-[#fff]/70 p-5">
+-          <h2 className="text-[15px] font-semibold">Images *</h2>
+-          <p className="text-[12px] text-muted">One image link per line (https://…). The first image is the main photo.</p>
+-          <textarea name="images" rows={4} value={images} onChange={(e) => setImages(e.target.value)} className={cn(field, "font-mono text-[12px]")} />
+-          {urls.length > 0 && (
+-            <div className="flex flex-wrap gap-2">
+-              {urls.map((u, i) => (
+-                // eslint-disable-next-line @next/next/no-img-element
+-                <img key={u + i} src={u} alt="" className="h-24 w-20 border border-line object-cover" />
+-              ))}
+-            </div>
+-          )}
++          <h2 className="text-[15px] font-semibold">Photos *</h2>
++          <p className="text-[12px] text-muted">Upload the product photos. The first one is the main photo; hover a photo to move or remove it.</p>
++          <PhotoField initial={p?.images ?? []} />
++        </section>
++
++        <section className="space-y-3 border border-line bg-[#fff]/70 p-5">
++          <h2 className="text-[15px] font-semibold">Colours &amp; stock per colour</h2>
++          <p className="text-[12px] text-muted">The same product in different colours. Each colour can have its own photos and its own stock; customers see the photos of the colour they pick.</p>
++          <ColourVariants initial={p?.colors ?? []} onTotal={setColorTotal} />
+         </section>
+ 
+         <section className="grid gap-4 border border-line bg-[#fff]/70 p-5 sm:grid-cols-2">
+           <h2 className="text-[15px] font-semibold sm:col-span-2">Variants & details</h2>
+           <div><label htmlFor="sizes" className={label}>Sizes (comma separated)</label><input id="sizes" name="sizes" defaultValue={p?.sizes?.join(", ")} placeholder="S, M, L, XL" className={field} /></div>
+-          <div><label htmlFor="colors" className={label}>Colours (one per line: Name #hex)</label><textarea id="colors" name="colors" rows={3} defaultValue={p?.colors.map((c) => `${c.name} ${c.hex}`).join("\n")} placeholder={"White #F4F4F2\nNavy #1F2A44"} className={field} /></div>
+           <div className="sm:col-span-2"><label htmlFor="specs" className={label}>Specifications (one per line: Label: Value)</label><textarea id="specs" name="specs" rows={4} defaultValue={p?.specs.map((s) => `${s.label}: ${s.value}`).join("\n")} placeholder={"Fabric: 100% cotton poplin\nFit: Slim"} className={field} /></div>
+         </section>
+       </div>
+@@ -103,7 +103,9 @@ export function ProductForm({ product }: { product?: Product }) {
+           </div>
+           <div><label htmlFor="cost" className={label}>Buying price (৳) · only you see this</label><input id="cost" name="cost" type="number" min={0} step={1} value={cost} onChange={(e) => setCost(e.target.value)} placeholder="What you paid per piece" className={field} /></div>
+           <ProfitHint price={Number(price)} cost={cost === "" ? NaN : Number(cost)} />
+-          <div><label htmlFor="stock" className={label}>Stock</label><input id="stock" name="stock" type="number" min={0} step={1} defaultValue={p?.stock ?? 20} className={field} /></div>
++          {colorTotal == null
++            ? <div><label htmlFor="stock" className={label}>Stock</label><input id="stock" name="stock" type="number" min={0} step={1} defaultValue={p?.stock ?? 20} className={field} /></div>
++            : <div><p className={label}>Stock</p><input type="hidden" name="stock" value={colorTotal} /><p className="border border-line bg-[#fff] px-3.5 py-2.5 text-[14px]"><b className="tabular-nums">{colorTotal}</b> <span className="text-muted">pieces in total, counted from the colours</span></p></div>}
+         </section>
+         <section className="space-y-4 border border-line bg-[#fff]/70 p-5">
+           <h2 className="text-[15px] font-semibold">Organise</h2>
+diff --git a/gentora/app/admin/upload/route.ts b/gentora/app/admin/upload/route.ts
+new file mode 100644
+index 0000000..6e99ce1
+--- /dev/null
++++ b/gentora/app/admin/upload/route.ts
+@@ -0,0 +1,24 @@
++import { currentAdmin } from "@/lib/auth";
++import { saveMedia } from "@/lib/db";
++
++export const dynamic = "force-dynamic";
++
++const TYPES: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
++const MAX = 1_400_000; // the browser shrinks photos before sending; this keeps each one well inside a D1 row
++
++/** Admin photo upload: the body is one image (already resized in the browser). Returns its address. */
++export async function POST(req: Request) {
++  if (!(await currentAdmin())) return Response.json({ error: "Please sign in again." }, { status: 401 });
++  const mime = (req.headers.get("content-type") ?? "").split(";")[0].trim();
++  if (!TYPES[mime]) return Response.json({ error: "Use a JPG, PNG or WebP photo." }, { status: 415 });
++  const bytes = await req.arrayBuffer();
++  if (!bytes.byteLength) return Response.json({ error: "The photo is empty." }, { status: 400 });
++  if (bytes.byteLength > MAX) return Response.json({ error: "The photo is too large. Try a smaller one." }, { status: 413 });
++  const id = crypto.randomUUID().replace(/-/g, "").slice(0, 20);
++  try {
++    await saveMedia(id, mime, bytes);
++  } catch {
++    return Response.json({ error: "Could not save the photo. Please try again." }, { status: 500 });
++  }
++  return Response.json({ url: `/media/${id}.${TYPES[mime]}` });
++}
+diff --git a/gentora/app/checkout/actions.ts b/gentora/app/checkout/actions.ts
+index 3e43b89..1fb066d 100644
+--- a/gentora/app/checkout/actions.ts
++++ b/gentora/app/checkout/actions.ts
+@@ -28,6 +28,8 @@ export async function placeOrder(input: { customer: Customer; items: CartItem[]
+     const qty = Math.floor(Number(it.qty));
+     if (!p || !(qty >= 1 && qty <= 20)) return { ok: false, error: "An item in your cart is no longer available. Please review your cart." };
+     if (p.stock !== undefined && p.stock < qty) return { ok: false, error: `Only ${p.stock} left of “${p.name}”. Please lower the quantity.` };
++    const col = it.color ? p.colors.find((c) => c.name === it.color) : undefined;
++    if (col?.stock != null && col.stock < qty) return { ok: false, error: col.stock ? `Only ${col.stock} left of “${p.name}” in ${col.name}. Please lower the quantity.` : `“${p.name}” in ${col.name} is sold out. Please choose another colour.` };
+     items.push({ productId: p.id, name: p.name, price: p.price, qty, size: it.size ? clip(it.size, 20) : undefined, color: it.color ? clip(it.color, 40) : undefined, image: p.images[0], cost: p.cost });
+   }
+   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+diff --git a/gentora/app/media/[id]/route.ts b/gentora/app/media/[id]/route.ts
+new file mode 100644
+index 0000000..8d5229b
+--- /dev/null
++++ b/gentora/app/media/[id]/route.ts
+@@ -0,0 +1,13 @@
++import { getMedia } from "@/lib/db";
++
++export const dynamic = "force-dynamic";
++
++/** Serves photos uploaded in the admin. Each address is unique, so browsers and Cloudflare may keep it for a year. */
++export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
++  const { id } = await params;
++  const key = id.replace(/\.(webp|jpg|png)$/, "");
++  if (!/^[0-9a-f]{20}$/.test(key)) return new Response("Not found", { status: 404 });
++  const m = await getMedia(key);
++  if (!m) return new Response("Not found", { status: 404 });
++  return new Response(m.bytes as unknown as BodyInit, { headers: { "content-type": m.mime, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" } });
++}
+diff --git a/gentora/app/product/[slug]/ProductDetail.tsx b/gentora/app/product/[slug]/ProductDetail.tsx
+index 67f524a..bf0099b 100644
+--- a/gentora/app/product/[slug]/ProductDetail.tsx
++++ b/gentora/app/product/[slug]/ProductDetail.tsx
+@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
+ import { Banknote, ChevronLeft, ChevronRight, RotateCcw, ShieldCheck, Truck } from "lucide-react";
+ import type { Product } from "@/lib/types";
+ import Price from "@/components/ui/Price";
+-import PurchasePanel from "@/components/products/PurchasePanel";
++import PurchasePanel, { firstColor } from "@/components/products/PurchasePanel";
+ import Rail from "@/components/products/Rail";
+ import { isStudio, sized } from "@/components/maison/html";
+ import { getCategory } from "@/data/products";
+@@ -13,11 +13,15 @@ import { cn, discountPct, formatBDT, SITE } from "@/lib/utils";
+ 
+ export default function ProductDetail({ product, related }: { product: Product; related: Product[] }) {
+   const [img, setImg] = useState(0);
++  const [colorPick, setColorPick] = useState(firstColor(product));
+   const main = useRef<HTMLImageElement>(null);
++  // the photos of the picked colour (when it has its own), otherwise the product photos
++  const colour = product.colors.find((c) => c.name === colorPick);
++  const photos = colour?.images?.length ? colour.images : product.images;
+   const cat = getCategory(product.category)!;
+   const off = discountPct(product.price, product.compareAt);
+-  const n = product.images.length;
+-  const stock = product.stock;
++  const n = photos.length;
++  const stock = colour?.stock ?? product.stock;
+   const state = stock === undefined || stock > 5 ? ["#0f7a46", "In stock"] : stock > 0 ? ["#8a5a00", `Only ${stock} left`] : ["#c0271f", "Out of stock"];
+ 
+   const step = useCallback((d: number) => {
+@@ -49,15 +53,15 @@ export default function ProductDetail({ product, related }: { product: Product;
+         </nav>
+         <div className="pd">
+           <div>
+-            <div className={cn("gal-m", isStudio(product.images[0]) && "studio")}>
++            <div className={cn("gal-m", isStudio(photos[0]) && "studio")}>
+               {/* eslint-disable-next-line @next/next/no-img-element */}
+-              <img ref={main} id="mainImg" className="gm" src={sized(product.images[img], 1200)} alt={product.name} fetchPriority="high" />
++              <img ref={main} id="mainImg" className="gm" src={sized(photos[Math.min(img, n - 1)], 1200)} alt={product.name} fetchPriority="high" />
+               {n > 1 && <>
+                 <button type="button" className="gnav l" onClick={() => step(-1)} aria-label="Previous photo"><ChevronLeft size={20} /></button>
+                 <button type="button" className="gnav r" onClick={() => step(1)} aria-label="Next photo"><ChevronRight size={20} /></button>
+               </>}
+             </div>
+-            {n > 1 && <div className="thumbs">{product.images.map((src, i) => (
++            {n > 1 && <div className="thumbs">{photos.map((src, i) => (
+               // eslint-disable-next-line @next/next/no-img-element
+               <button key={src + i} type="button" className={cn(i === img && "on")} onClick={() => setImg(i)} aria-label={`Image ${i + 1}`}><img src={sized(src, 200)} alt="" /></button>
+             ))}</div>}
+@@ -71,7 +75,7 @@ export default function ProductDetail({ product, related }: { product: Product;
+               {off > 0 && <p className="mt-1 text-[14px] font-medium" style={{ color: "#0f7a46" }}>You save {formatBDT(product.compareAt! - product.price)} ({off}%)</p>}
+             </div>
+             <p className="mt-4 text-[15px] text-muted">{product.short}</p>
+-            <div className="mt-6"><PurchasePanel product={product} photo={() => main.current} buyNow /></div>
++            <div className="mt-6"><PurchasePanel product={product} photo={() => main.current} buyNow onColor={(c) => { setColorPick(c); setImg(0); }} /></div>
+             <div className="perks">
+               <div><Truck size={20} strokeWidth={1.6} /><span><b>Free over {formatBDT(SITE.freeShippingThreshold)}</b><small>Otherwise {formatBDT(SITE.shippingFee)}. 2–5 working days.</small></span></div>
+               <div><Banknote size={20} strokeWidth={1.6} /><span><b>Cash on Delivery</b><small>Pay when it arrives</small></span></div>
+diff --git a/gentora/components/maison/useBagAdd.ts b/gentora/components/maison/useBagAdd.ts
+index 43d29b5..8dddec0 100644
+--- a/gentora/components/maison/useBagAdd.ts
++++ b/gentora/components/maison/useBagAdd.ts
+@@ -23,7 +23,7 @@ export function useBagAdd() {
+     if (!p) return;
+     if (p.sizes?.length) { s.setQuickView(id); return; }
+     bagFx(photo, "add", () => {
+-      s.addToCart({ productId: id, color: p.colors[0]?.name }, { silent: true });
++      s.addToCart({ productId: id, color: (p.colors.find((c) => c.stock == null || c.stock > 0) ?? p.colors[0])?.name }, { silent: true });
+       s.toast("Added to bag");
+     }, id);
+   }, []);
+diff --git a/gentora/components/products/PurchasePanel.tsx b/gentora/components/products/PurchasePanel.tsx
+index 32ae847..e16dc24 100644
+--- a/gentora/components/products/PurchasePanel.tsx
++++ b/gentora/components/products/PurchasePanel.tsx
+@@ -23,12 +23,18 @@ export function QtyStepper({ value, onChange, min = 1, max = 10, small }: { valu
+   );
+ }
+ 
+-export default function PurchasePanel({ product, onAdded, photo, buyNow }: { product: Product; onAdded?: () => void; photo?: () => HTMLImageElement | null; buyNow?: boolean }) {
++/** The first colour that is in stock (colours without a count are always available). */
++export const firstColor = (p: Product) => (p.colors.find((c) => c.stock == null || c.stock > 0) ?? p.colors[0])?.name;
++
++export default function PurchasePanel({ product, onAdded, photo, buyNow, onColor }: { product: Product; onAdded?: () => void; photo?: () => HTMLImageElement | null; buyNow?: boolean; onColor?: (name: string) => void }) {
+   const { addToCart, toggleWishlist, wishlist, toast } = useShop();
+   const router = useRouter();
+-  const out = product.stock !== undefined && product.stock <= 0;
+   const hydrated = useHydrated();
+-  const [color, setColor] = useState(product.colors[0]?.name);
++  const [color, setColorState] = useState(firstColor(product));
++  const setColor = (n: string) => { setColorState(n); onColor?.(n); };
++  const picked = product.colors.find((c) => c.name === color);
++  const left = picked?.stock ?? product.stock;
++  const out = left !== undefined && left <= 0;
+   const [size, setSize] = useState<string | undefined>(undefined);
+   const [qty, setQty] = useState(1);
+   const [error, setError] = useState("");
+@@ -44,7 +50,7 @@ export default function PurchasePanel({ product, onAdded, photo, buyNow }: { pro
+     }
+     setError("");
+     bagFx(photo?.() ?? null, mode, (fast: boolean) => {
+-      addToCart({ productId: product.id, size, color, qty }, { silent: true });
++      addToCart({ productId: product.id, size, color, qty: Math.min(qty, Math.max(1, left ?? qty)) }, { silent: true });
+       if (mode === "buy") { setTimeout(() => router.push("/checkout"), fast ? 0 : 500); return; }
+       toast(`Added to bag${size ? ` · Size ${size}` : ""}`);
+       setAdded(true);
+@@ -59,6 +65,7 @@ export default function PurchasePanel({ product, onAdded, photo, buyNow }: { pro
+         <fieldset>
+           <legend className="mb-3 text-[11px] font-semibold uppercase tracking-wide2 text-muted">
+             Colour — <span className="text-white">{color}</span>
++            {picked?.stock != null && <span className={cn("ml-2 normal-case tracking-normal", picked.stock <= 0 ? "text-[#c0271f]" : picked.stock <= 5 ? "text-[#8a5a00]" : "text-[#0f7a46]")}>{picked.stock <= 0 ? "Sold out" : picked.stock <= 5 ? `Only ${picked.stock} left` : "In stock"}</span>}
+           </legend>
+           <div className="flex flex-wrap gap-3">
+             {product.colors.map((c) => (
+@@ -67,11 +74,12 @@ export default function PurchasePanel({ product, onAdded, photo, buyNow }: { pro
+                 type="button"
+                 onClick={() => setColor(c.name)}
+                 aria-pressed={color === c.name}
+-                aria-label={c.name}
+-                title={c.name}
+-                className={cn("h-9 w-9 rounded-full border p-[3px] transition-all", color === c.name ? "border-gold" : "border-white/15 hover:border-white/40")}
++                aria-label={c.stock === 0 ? `${c.name} (sold out)` : c.name}
++                title={c.stock === 0 ? `${c.name} — sold out` : c.name}
++                className={cn("relative h-9 w-9 rounded-full border p-[3px] transition-all", color === c.name ? "border-gold" : "border-white/15 hover:border-white/40", c.stock === 0 && "opacity-45")}
+               >
+                 <span className="block h-full w-full rounded-full ring-1 ring-inset ring-white/10" style={{ background: c.hex }} />
++                {c.stock === 0 && <span className="absolute left-1/2 top-1/2 h-px w-[120%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-current" aria-hidden="true" />}
+               </button>
+             ))}
+           </div>
+@@ -102,7 +110,7 @@ export default function PurchasePanel({ product, onAdded, photo, buyNow }: { pro
+       )}
+ 
+       <div className="flex flex-wrap items-stretch gap-3">
+-        <QtyStepper value={qty} onChange={setQty} />
++        <QtyStepper value={Math.min(qty, Math.max(1, left ?? 10))} onChange={setQty} max={Math.max(1, Math.min(10, left ?? 10))} />
+         <button type="button" onClick={() => add("add")} disabled={out} className={cn(buyNow ? "btn-ghost !border-white" : "btn-gold", "h-12 flex-1 whitespace-nowrap py-0")}>
+           {added ? (<><Check size={16} /> Added</>) : out ? "Out of stock" : "Add to bag"}
+         </button>
+diff --git a/gentora/lib/colors.ts b/gentora/lib/colors.ts
+new file mode 100644
+index 0000000..a06ac6d
+--- /dev/null
++++ b/gentora/lib/colors.ts
+@@ -0,0 +1,24 @@
++/** Colour names for product variants: the nearest name to any picked or detected colour. */
++export const COLOR_NAMES: [string, string][] = [
++  ["Black", "#232324"], ["Charcoal", "#46484c"], ["Grey", "#8a8d91"], ["Light Grey", "#c9cbcd"], ["White", "#f6f6f4"], ["Off White", "#ece6d8"],
++  ["Cream", "#e9dcc0"], ["Beige", "#d6c3a0"], ["Sand", "#c8ad85"], ["Camel", "#b8834f"], ["Tan", "#a8703f"], ["Cognac", "#9a4f23"],
++  ["Brown", "#56342a"], ["Dark Brown", "#38221a"], ["Burgundy", "#6b1e2c"], ["Maroon", "#561a1f"], ["Red", "#b3262e"],
++  ["Rust", "#a2482a"], ["Orange", "#d9752f"], ["Mustard", "#c99a2e"], ["Yellow", "#e8c547"], ["Olive", "#6b6a3a"], ["Khaki", "#a39a6b"],
++  ["Forest Green", "#2f4a34"], ["Green", "#3f7d4a"], ["Sage", "#9aab8e"], ["Mint", "#a8d5c2"], ["Teal", "#2b6f6d"], ["Navy", "#1f2a44"],
++  ["Blue", "#2e5aa8"], ["Sky Blue", "#8db8e0"], ["Denim", "#4a6584"], ["Purple", "#5a3e78"], ["Lavender", "#b5a7d3"], ["Pink", "#e3a1b3"], ["Blush", "#e9c3bb"],
++];
++
++const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
++/** Distance that roughly follows how different two colours look (weighted RGB, "redmean"). */
++const dist = (a: number[], b: number[]) => {
++  const r = (a[0] + b[0]) / 2, dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2];
++  return Math.sqrt((2 + r / 256) * dr * dr + 4 * dg * dg + (2 + (255 - r) / 256) * db * db);
++};
++export function colorName(hex: string): string {
++  if (!/^#[0-9a-f]{6}$/i.test(hex)) return "";
++  const c = rgb(hex);
++  let best = COLOR_NAMES[0], d = Infinity;
++  for (const n of COLOR_NAMES) { const x = dist(c, rgb(n[1])); if (x < d) { d = x; best = n; } }
++  return best[0];
++}
++export const toHex = (r: number, g: number, b: number) => "#" + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+diff --git a/gentora/lib/db.ts b/gentora/lib/db.ts
+index 961a12e..7a45006 100644
+--- a/gentora/lib/db.ts
++++ b/gentora/lib/db.ts
+@@ -72,6 +72,7 @@ export function ensureSchema(db: D1) {
+   schemaOk ??= (async () => {
+     try { await db.prepare("SELECT cost FROM products LIMIT 1").all(); }
+     catch { try { await db.prepare("ALTER TABLE products ADD COLUMN cost INTEGER").run(); } catch { /* added meanwhile */ } }
++    await db.prepare("CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL, size INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+     await db.prepare("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+   })().catch((e) => { schemaOk = null; throw e; });
+   return schemaOk;
+@@ -192,3 +193,22 @@ export async function saveDesign(d: Design) {
+   await ensureSchema(db);
+   await db.prepare("INSERT INTO settings (key, value) VALUES ('design', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')").bind(JSON.stringify(cleanDesign(d))).run();
+ }
++
++/* ---------------- uploaded photos (kept in D1 as base64, served from /media/<id>) ---------------- */
++
++export async function saveMedia(id: string, mime: string, bytes: ArrayBuffer) {
++  const db = await requireDB();
++  await ensureSchema(db);
++  await db.prepare("INSERT INTO media (id, mime, data, size) VALUES (?, ?, ?, ?)").bind(id, mime, Buffer.from(bytes).toString("base64"), bytes.byteLength).run();
++}
++
++export async function getMedia(id: string): Promise<{ mime: string; bytes: Uint8Array } | null> {
++  const db = await getDB();
++  if (!db) return null;
++  try {
++    const r = await db.prepare("SELECT mime, data FROM media WHERE id = ?").bind(id).first<{ mime: string; data: string }>();
++    return r ? { mime: r.mime, bytes: new Uint8Array(Buffer.from(r.data, "base64")) } : null;
++  } catch {
++    return null;
++  }
++}
+diff --git a/gentora/lib/types.ts b/gentora/lib/types.ts
+index 0638488..ed2a2be 100644
+--- a/gentora/lib/types.ts
++++ b/gentora/lib/types.ts
+@@ -5,6 +5,10 @@ export type CategoryId = BagCategoryId | "shirts" | "pants" | "belts" | "watches
+ export interface ColorOption {
+   name: string;
+   hex: string;
++  /** Pieces in stock in this colour (when set, the product's stock is the total of its colours). */
++  stock?: number;
++  /** Photos of this colour, shown when the customer picks it. */
++  images?: string[];
+ }
+ 
+ export interface Product {
+-- 
+2.43.0
+
