@@ -63,7 +63,7 @@ export default function DesignForm({ design }: { design: Design }) {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {HEROES.map((h) => (
             <button key={h.id} type="button" onClick={() => set("hero", h.id)} aria-pressed={d.hero === h.id}
-              className={cn("relative border p-3 text-left transition-colors", d.hero === h.id ? "border-[#161514] bg-white" : "border-line hover:border-[#161514]/40")}>
+              className={cn("relative border p-3 text-left transition-colors", d.hero === h.id ? "border-[#161514] bg-[#fff]" : "border-line hover:border-[#161514]/40")}>
               {d.hero === h.id && <span className="absolute right-2 top-2 z-10 grid h-6 w-6 place-items-center rounded-full bg-[#161514] text-[#fff]"><Check size={14} /></span>}
               <HeroSketch id={h.id} />
               <p className="mt-3 text-[14px] font-medium">{h.name}</p>
@@ -79,7 +79,7 @@ export default function DesignForm({ design }: { design: Design }) {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {CARDS.map((c) => (
             <button key={c.id} type="button" onClick={() => set("card", c.id)} aria-pressed={d.card === c.id}
-              className={cn("relative border p-3 text-left transition-colors", d.card === c.id ? "border-[#161514] bg-white" : "border-line hover:border-[#161514]/40")}>
+              className={cn("relative border p-3 text-left transition-colors", d.card === c.id ? "border-[#161514] bg-[#fff]" : "border-line hover:border-[#161514]/40")}>
               {d.card === c.id && <span className="absolute right-2 top-2 z-10 grid h-6 w-6 place-items-center rounded-full bg-[#161514] text-[#fff]"><Check size={14} /></span>}
               <CardSketch id={c.id} bg={d.bg} fg={d.fg} />
               <p className="mt-3 text-[14px] font-medium">{c.name}</p>
@@ -97,7 +97,7 @@ export default function DesignForm({ design }: { design: Design }) {
             const on = d.bg === t.bg && d.fg === t.fg && d.accent === t.accent;
             return (
               <button key={t.name} type="button" onClick={() => setD((x) => ({ ...x, bg: t.bg, fg: t.fg, accent: t.accent }))} aria-pressed={on}
-                className={cn("flex items-center gap-2.5 rounded-full border py-1.5 pl-1.5 pr-4 text-[13px]", on ? "border-[#161514] bg-white font-medium" : "border-line hover:border-[#161514]/40")}>
+                className={cn("flex items-center gap-2.5 rounded-full border py-1.5 pl-1.5 pr-4 text-[13px]", on ? "border-[#161514] bg-[#fff] font-medium" : "border-line hover:border-[#161514]/40")}>
                 <span className="flex h-7 w-7 overflow-hidden rounded-full border border-black/10"><span className="w-1/2" style={{ background: t.bg }} /><span className="w-1/2" style={{ background: t.accent }} /></span>
                 {t.name}
               </button>
@@ -106,7 +106,7 @@ export default function DesignForm({ design }: { design: Design }) {
         </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-3">
           {([["bg", "Background"], ["fg", "Text"], ["accent", "Buttons & accents"]] as const).map(([k, l]) => (
-            <label key={k} className="flex items-center gap-3 border border-line bg-white px-3 py-2.5 text-[13px]">
+            <label key={k} className="flex items-center gap-3 border border-line bg-[#fff] px-3 py-2.5 text-[13px]">
               <input type="color" value={d[k]} onChange={(e) => set(k, e.target.value)} className="h-9 w-11 cursor-pointer border-0 bg-transparent p-0" />
               <span><span className="block font-medium">{l}</span><span className="font-mono text-[12px] uppercase text-muted">{d[k]}</span></span>
             </label>

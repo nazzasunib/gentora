@@ -82,6 +82,22 @@ function makeFly(src) {
     },
   };
 }
+/** Where a hero photo has landed: the first card sits a little below the header (not centred, so it never waits on a tall card). */
+const landAt = (tgt, s0) => Math.max(s0 + 200, docBox(tgt).y - Math.min(window.innerHeight * 0.3, 220));
+/** When the visitor stops scrolling half way through a hand-over, finish it on its own so cards never stay half faded. */
+function makeSettle(update) {
+  let boost = 0, raw = 0, t = 0;
+  const settle = () => {
+    if (raw < 0.3 || raw >= 0.999 || boost >= 1) return;
+    const a = Math.max(raw, boost), t0 = performance.now();
+    const step = (now) => { if (raw < 0.2) { boost = 0; return; } const k = cl01((now - t0) / 420); boost = a + (1 - a) * out3(k); update(); if (k < 1) raf(step); };
+    raf(step);
+  };
+  return {
+    q(r) { raw = r; if (r < 0.2) boost = 0; return Math.max(r, boost); },
+    poke() { clearTimeout(t); t = later(settle, 220); },
+  };
+}
 /** Slideshow of the looks while the hero is at rest. */
 function looksShow(n, show, idle) {
   let cur = 0, t = 0;
@@ -126,7 +142,7 @@ const heroKind = (($("#mrun") || {}).dataset || {}).hero;
     tgt = $(".m-sec .mc .mc-im");
     NA.measure();
     const R = docBox(run), s0 = R.y + R.h - stage.offsetHeight;
-    s1 = tgt ? Math.max(s0 + 240, docBox(tgt).y - (window.innerHeight - tgt.offsetHeight) / 2 + 40) : s0 + 1;
+    s1 = tgt ? landAt(tgt, s0) : s0 + 1;
     update();
   }
   function update() {
@@ -143,7 +159,7 @@ const heroKind = (($("#mrun") || {}).dataset || {}).hero;
     [copy, looksEl].forEach((x, i) => { if (!x) return; x.style.opacity = fo >= 1 ? "" : fo.toFixed(2); x.style.translate = (i ? 1 : -1) * (60 * (1 - fo)) + "px 0"; x.style.pointerEvents = fo < 0.3 ? "none" : ""; });
     const mid = (word.length - 1) / 2;
     word.forEach((s, i) => { const k = out3(cl01(p1 * 1.6)); s.style.translate = ((i - mid) * k * 7).toFixed(2) + "vw " + (-k * 14).toFixed(1) + "vh"; s.style.opacity = cl01(1 - k * 1.25).toFixed(2); });
-    const s0 = R.y + total, q = cl01((y - s0) / (s1 - s0)), st = stage.getBoundingClientRect();
+    const s0 = R.y + total, q = ST.q(cl01((y - s0) / (s1 - s0))), st = stage.getBoundingClientRect();
     G0.flyBusy = q > 0.001 && q < 0.999;
     if (q >= 0.999) G0.flyLanded = true;
     const from = { left: st.left + w.l, top: st.top + w.t, width: w.w, height: w.h };
@@ -152,7 +168,8 @@ const heroKind = (($("#mrun") || {}).dataset || {}).hero;
     const c = fly.step(from, tgt.getBoundingClientRect(), io3(q), q, 18);
     NA.scrub(q, c.x, c.y);
   }
-  on(window, "scroll", () => { if (!tick) tick = raf(update); }, { passive: true });
+  const ST = makeSettle(update);
+  on(window, "scroll", () => { if (!tick) tick = raf(update); ST.poke(); }, { passive: true });
   on(window, "resize", measure);
   on(window, "load", measure); later(measure, 60); later(measure, 900); later(measure, 2500);
   measure();
@@ -183,7 +200,7 @@ const heroKind = (($("#mrun") || {}).dataset || {}).hero;
     focusX = fl + cw / 2;                // the first card starts in focus
     span = ll - fl;                      // the track moves until the last card is where the first was
     const R = docBox(run), s0 = R.y + R.h - stage.offsetHeight;
-    s1 = tgt ? Math.max(s0 + 240, docBox(tgt).y - (window.innerHeight - tgt.offsetHeight) / 2 + 40) : s0 + 1;
+    s1 = tgt ? landAt(tgt, s0) : s0 + 1;
     update();
   }
   function update() {
@@ -205,7 +222,7 @@ const heroKind = (($("#mrun") || {}).dataset || {}).hero;
     const fo = cl01(1 - Math.max(0, p - 0.82) * 6);
     [copy, no && no.parentNode].forEach((x) => x && (x.style.opacity = fo >= 1 ? "" : fo.toFixed(2)));
     // hand over: the last card drops into New arrivals
-    const s0 = R.y + total, q = cl01((y - s0) / (s1 - s0));
+    const s0 = R.y + total, q = ST.q(cl01((y - s0) / (s1 - s0)));
     G0.flyBusy = q > 0.001 && q < 0.999;
     if (q >= 0.999) G0.flyLanded = true;
     const others = cl01(1 - q * 3);
@@ -216,7 +233,8 @@ const heroKind = (($("#mrun") || {}).dataset || {}).hero;
     const c = fly.step(from, tgt.getBoundingClientRect(), io3(q), q, 20);
     NA.scrub(q, c.x, c.y);
   }
-  on(window, "scroll", () => { if (!tick) tick = raf(update); }, { passive: true });
+  const ST = makeSettle(update);
+  on(window, "scroll", () => { if (!tick) tick = raf(update); ST.poke(); }, { passive: true });
   on(window, "resize", measure);
   on(window, "load", measure); later(measure, 60); later(measure, 900); later(measure, 2500);
   measure();
@@ -382,7 +400,7 @@ const heroKind = (($("#mrun") || {}).dataset || {}).hero;
   function update() {
     tick = 0;
     if (!G) return;
-    const q = Math.max(0, Math.min(1, (window.scrollY - G.s0) / (G.s1 - G.s0))), e = Math.sin(q * Math.PI / 2);
+    const q = ST.q(Math.max(0, Math.min(1, (window.scrollY - G.s0) / (G.s1 - G.s0)))), e = Math.sin(q * Math.PI / 2);
     last.style.visibility = q > 0.001 ? "hidden" : "";
     const back = last.parentNode.querySelector(".m-fr"); if (back) back.style.opacity = String(Math.max(0, 1 - q * 2.6).toFixed(2));
     fade(q);
@@ -398,7 +416,8 @@ const heroKind = (($("#mrun") || {}).dataset || {}).hero;
     const m = "linear-gradient(90deg,transparent," + "#000 " + f.toFixed(1) + "%,#000 " + (100 - f).toFixed(1) + "%,transparent)," + "linear-gradient(#000,#000)";
     fi.style.webkitMaskImage = m; fi.style.maskImage = m; fi.style.webkitMaskComposite = "source-in"; fi.style.maskComposite = "intersect";
   }
-  on(window, "scroll", () => { if (!tick) tick = raf(update); }, { passive: true });
+  const ST = makeSettle(update);
+  on(window, "scroll", () => { if (!tick) tick = raf(update); ST.poke(); }, { passive: true });
   on(window, "resize", measure);
   on(window, "load", measure); later(measure, 60); later(measure, 900); later(measure, 2500);
   on(last, "load", measure);
